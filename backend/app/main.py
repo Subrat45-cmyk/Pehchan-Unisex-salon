@@ -112,6 +112,8 @@ if FRONTEND_DIR.exists():
     admin_dir = FRONTEND_DIR / "admin"
     if admin_dir.exists():
         app.mount("/admin-static", StaticFiles(directory=str(admin_dir)), name="admin_static")
+        app.mount("/admin/css", StaticFiles(directory=str(admin_dir / "css")), name="admin_css")
+        app.mount("/admin/js", StaticFiles(directory=str(admin_dir / "js")), name="admin_js")
 
     # Serve public root
     @app.get("/", tags=["Frontend"])
