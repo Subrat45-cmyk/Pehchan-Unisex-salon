@@ -57,27 +57,85 @@ Built with **HTML5, CSS3, Vanilla JavaScript, Python, FastAPI, and Supabase Post
 | Layer | Technologies |
 |---|---|
 | **Frontend** | HTML5, CSS3, Vanilla JavaScript (ES6+), FontAwesome 6, Google Fonts (*Cormorant Garamond* & *Montserrat*) |
-| **Backend** | Python 3.14, FastAPI, Pydantic, Starlette, Uvicorn |
-| **Database** | Supabase PostgreSQL (`scripts/supabase_schema.sql`) & SQLite out-of-the-box (`backend/app/pehchan_salon.db`) |
+| **Backend** | Python 3.11+ (local development also tested on Python 3.14), FastAPI, Pydantic, Starlette, Uvicorn |
+| **Database** | SQLite out-of-the-box (`backend/app/pehchan_salon.db`); optional Supabase/PostgreSQL SQL schema (`scripts/supabase_schema.sql`) |
 | **Security** | PBKDF2-HMAC-SHA256 password hashing, RFC 7519 HS256 JWT tokens, CORS, SQL injection prevention |
 | **Integrations** | WhatsApp Business Cloud API, SMTP Email, Google Maps Embed |
+
+### What Each Technology Does
+
+- **HTML5** provides the structure of every customer and admin page.
+- **CSS3** provides the responsive luxury styling and layouts.
+- **Vanilla JavaScript** handles menus, booking flows, API requests, filtering, modals, and admin dashboard actions without a frontend framework.
+- **FontAwesome 6** provides interface icons.
+- **Google Fonts** provides the Cormorant Garamond and Montserrat typography.
+- **Python** is the server-side language used by the application.
+- **FastAPI** exposes REST API endpoints and serves the frontend HTML and static files.
+- **Pydantic** validates API request and response data.
+- **Uvicorn** runs the FastAPI application as an ASGI web server.
+- **SQLite** stores services, staff, customers, bookings, settings, and notification logs for local use.
+- **Supabase/PostgreSQL SQL** is provided as a production database schema asset; runtime database connectivity currently uses SQLite.
+- **PBKDF2-HMAC-SHA256** securely hashes admin passwords.
+- **HS256 JWT** authenticates protected admin API routes.
+- **Pytest** runs the automated API and page-routing test suite.
+- **HTTPX** supports HTTP API communication and notification delivery.
+- **WhatsApp Cloud API / SMTP** sends booking confirmations and status notifications.
 
 ---
 
 ## 🚀 Quick Start & Running Locally
 
 ### 1. Prerequisites
-- Python 3.10+ installed
-- Dependencies pre-installed: `fastapi`, `uvicorn`, `pydantic`, `pytest`, `httpx`
+- Python 3.11 or newer
+- Git
+- PowerShell or Command Prompt
+- Internet access only when installing dependencies or using external notification services
 
-### 2. Start the Application
-Run the command from the project root directory:
+### 2. Clone and Enter the Project
 
 ```powershell
-python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
+git clone https://github.com/Subrat45-cmyk/Pehchan-Unisex-salon.git
+cd "Pehchan-Unisex-salon"
 ```
 
-### 3. Open in Browser
+### 3. Create and Activate a Virtual Environment
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m pip install pytest
+```
+
+If PowerShell blocks virtual-environment activation, run:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+```
+
+### 4. Configure Environment Variables
+
+Create a local environment file:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+The SQLite database is created and seeded automatically. Edit `.env` only when configuring real WhatsApp, SMTP, or application secrets.
+
+### 5. Start the Application
+
+Run this command from the project root:
+
+```powershell
+python -m uvicorn backend.app.main:app --env-file .env --host 127.0.0.1 --port 8000 --reload
+```
+
+You can stop the server with `Ctrl+C`.
+
+### 6. Open in Browser
 - **Public Customer Website**: [http://127.0.0.1:8000/](http://127.0.0.1:8000/)
 - **Online Booking Wizard**: [http://127.0.0.1:8000/booking.html](http://127.0.0.1:8000/booking.html)
 - **Salon Owner Admin Dashboard**: [http://127.0.0.1:8000/admin/](http://127.0.0.1:8000/admin/)
@@ -100,28 +158,25 @@ python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
 
 ## 🧪 Running Automated Tests
 
-Run the full automated test suite covering authentication, API endpoints, slot calculations, duplicate prevention, and page routing:
+Run the full automated test suite from the project root:
 
 ```powershell
 python -m pytest backend/tests/ -v
 ```
 
-All 11 tests pass with zero errors.
+The suite covers health and SEO routes, authentication, API endpoints, slot calculations, duplicate booking prevention, notifications, and public/admin page routing.
 
 ---
 
-## 🗄️ Supabase PostgreSQL Deployment
+## 🗄️ Supabase PostgreSQL Schema
 
-To deploy on **Supabase**:
+The repository includes a PostgreSQL schema for a future or external Supabase deployment:
+
 1. Create a new Supabase project at [https://supabase.com](https://supabase.com).
 2. Open the **SQL Editor** in your Supabase project dashboard.
-3. Paste the contents of [`scripts/supabase_schema.sql`](file:///d:/Pehchan%20Unisex%20Salon/scripts/supabase_schema.sql) and click **Run**.
-4. In your `.env` file, add your connection string:
-   ```env
-   DATABASE_URL=postgresql://postgres:[YOUR-PASSWORD]@db.[YOUR-PROJECT-REF].supabase.co:5432/postgres
-   SUPABASE_URL=https://[YOUR-PROJECT-REF].supabase.co
-   SUPABASE_ANON_KEY=[YOUR-ANON-KEY]
-   ```
+3. Paste the contents of [`scripts/supabase_schema.sql`](./scripts/supabase_schema.sql) and click **Run**.
+
+The current application code reads from its local SQLite database. `DATABASE_URL` and Supabase keys in `.env.example` are not yet automatically converted into runtime PostgreSQL connections.
 
 ---
 
