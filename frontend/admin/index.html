@@ -707,15 +707,26 @@
             <input type="text" id="galTitle" class="form-input" required placeholder="e.g. Balayage Beach Waves">
           </div>
           <div class="form-group">
-            <label class="form-label">Category</label>
+            <label class="form-label">Category *</label>
             <select id="galCategory" class="form-select">
-              <option value="hair">Hair Styling</option>
-              <option value="bridal">Bridal Special</option>
+              <option value="hair">Hair Styling &amp; Cuts</option>
+              <option value="hair_color">Hair Color &amp; Treatments</option>
               <option value="skincare">Skin Care &amp; Facials</option>
+              <option value="bridal">Bridal Special &amp; Lounge</option>
               <option value="beard">Men's Beard &amp; Grooming</option>
               <option value="nails">Nail Art &amp; Extensions</option>
-              <option value="salon_interior">Salon Ambience</option>
+              <option value="spa">Body Spa &amp; Wellness</option>
+              <option value="salon_interior">Salon Ambience &amp; Facilities</option>
             </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Link to Specific Treatment / Service (Shows in Service Details &amp; Portfolio)</label>
+            <select id="galServiceSelect" class="form-select">
+              <option value="">-- All Treatments in Category --</option>
+            </select>
+            <span style="font-size: 0.72rem; color: #888; margin-top: 4px; display: block;">
+              ✨ Tip: Shows across Portfolio, and specifically inside this Service's Details page under Real Client Results!
+            </span>
           </div>
           <div class="form-group">
             <label class="form-label">Photograph *</label>

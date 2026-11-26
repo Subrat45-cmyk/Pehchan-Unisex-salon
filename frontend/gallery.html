@@ -110,7 +110,18 @@
           document.querySelectorAll("#galleryFilterNav .tab-btn").forEach(b => b.classList.remove("active"));
           btn.classList.add("active");
           const cat = btn.dataset.cat;
-          const filtered = cat ? currentGallery.filter(g => g.category === cat || (cat === 'bridal' && g.is_bridal_special)) : currentGallery;
+          let filtered = currentGallery;
+          if (cat) {
+            filtered = currentGallery.filter(g => {
+              const gCat = (g.category || "").toLowerCase();
+              if (cat === 'bridal') return gCat === 'bridal' || g.is_bridal_special || gCat.includes('bridal');
+              if (cat === 'hair') return gCat === 'hair' || gCat === 'hair_color' || gCat.includes('hair');
+              if (cat === 'skincare') return gCat === 'skincare' || gCat === 'spa' || gCat.includes('skin') || gCat.includes('spa');
+              if (cat === 'beard') return gCat === 'beard' || gCat.includes('beard') || gCat.includes('groom');
+              if (cat === 'nails') return gCat === 'nails' || gCat.includes('nail');
+              return gCat === cat;
+            });
+          }
           renderGallery(filtered);
         });
       });

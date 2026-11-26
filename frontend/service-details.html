@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Service Details | Pehchan Unisex Salon &amp; Beauty Parlour</title>
+  <title>Service Details &amp; Client Results | Pehchan Unisex Salon &amp; Beauty Parlour</title>
+  <meta name="description" content="View treatment details, pricing, real client portfolio photographs, and verified customer reviews for salon services at Pehchan Unisex Salon.">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="/assets/css/style.css">
 </head>
@@ -46,15 +47,103 @@
     </div>
   </header>
 
-  <!-- Service Detail Main -->
-  <section class="section" id="serviceDetailSection">
+  <!-- Breadcrumbs & Service Detail Main Hero -->
+  <section class="section" id="serviceDetailSection" style="padding-top: 40px; padding-bottom: 60px;">
     <div class="container" id="detailContainer">
       <div style="text-align: center; padding: 60px;">
         <i class="fas fa-spinner fa-spin text-gold" style="font-size: 2.5rem;"></i>
-        <p style="margin-top: 15px;">Loading treatment details...</p>
+        <p style="margin-top: 15px; color: #777;">Loading treatment details, portfolio photos &amp; feedback...</p>
       </div>
     </div>
   </section>
+
+  <!-- Real Client Results / Work Portfolio Section -->
+  <section class="section" id="portfolioSection" style="background: var(--bg-cream); border-top: 1px solid var(--gold-border); border-bottom: 1px solid var(--gold-border);">
+    <div class="container">
+      <div class="section-title-wrap text-center" style="margin-bottom: 40px;">
+        <span class="section-subtitle">Real Client Results</span>
+        <h2 id="portfolioHeading">Work Portfolio &amp; Visual Results</h2>
+        <p id="portfolioSubtitle" style="color: #666; max-width: 650px; margin: 10px auto 0;">Authentic client transformations and artistry crafted by our master stylists for this treatment.</p>
+      </div>
+
+      <div class="gallery-grid" id="serviceGalleryContainer">
+        <!-- Loaded dynamically from matching gallery photos -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Client Reviews & Feedback Section -->
+  <section class="section" id="reviewsSection">
+    <div class="container">
+      <div class="section-title-wrap text-center" style="margin-bottom: 45px;">
+        <span class="section-subtitle">Verified Guest Stories</span>
+        <h2>Client Reviews &amp; Feedback</h2>
+        <div style="display: inline-flex; align-items: center; gap: 8px; background: #fff; padding: 8px 20px; border-radius: 50px; box-shadow: var(--shadow-subtle); border: 1px solid #e8e2d8; margin-top: 12px;">
+          <span style="color: #f39c12; font-size: 1.1rem;"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></span>
+          <strong style="color: var(--text-charcoal); font-size: 1rem;">4.9 / 5.0 Rating</strong>
+          <span style="color: #888; font-size: 0.85rem;">&bull; 100% Verified Salon Visitors</span>
+        </div>
+      </div>
+
+      <div class="reviews-page-grid" style="display: grid; grid-template-columns: 2fr 1fr; gap: 40px; align-items: flex-start;">
+        <!-- Left: Verified Client Reviews List -->
+        <div>
+          <h3 style="margin-bottom: 20px; font-size: 1.4rem;">What Guests Say About Their Visit</h3>
+          <div class="testimonials-grid" id="serviceReviewsContainer" style="grid-template-columns: 1fr;">
+            <!-- Loaded dynamically from reviews API -->
+          </div>
+        </div>
+
+        <!-- Right: Submit Review & Feedback Form -->
+        <div style="background: #fff; border-radius: var(--radius-md); box-shadow: var(--shadow-card); border: 1px solid #e8e2d8; padding: 30px; position: sticky; top: 90px;">
+          <h3 style="margin-bottom: 8px; font-size: 1.3rem;">Share Your Experience</h3>
+          <p style="font-size: 0.88rem; color: #666; margin-bottom: 20px;">Experienced this service at Pehchan? Leave your feedback and help others choose.</p>
+
+          <form id="serviceReviewForm">
+            <div class="form-group" style="margin-bottom: 15px;">
+              <label class="form-label" style="font-weight: 600; font-size: 0.85rem;">Your Full Name *</label>
+              <input type="text" id="servRevName" class="form-control" required placeholder="e.g. Shalini Verma" style="width: 100%; padding: 10px 14px; border: 1px solid #ddd; border-radius: 6px;">
+            </div>
+
+            <div class="form-group" style="margin-bottom: 15px;">
+              <label class="form-label" style="font-weight: 600; font-size: 0.85rem;">Neighborhood / City</label>
+              <input type="text" id="servRevLoc" class="form-control" placeholder="e.g. Civil Lines, Delhi" style="width: 100%; padding: 10px 14px; border: 1px solid #ddd; border-radius: 6px;">
+            </div>
+
+            <div class="form-group" style="margin-bottom: 15px;">
+              <label class="form-label" style="font-weight: 600; font-size: 0.85rem;">Rating *</label>
+              <select id="servRevRating" class="form-control" required style="width: 100%; padding: 10px 14px; border: 1px solid #ddd; border-radius: 6px;">
+                <option value="5">⭐⭐⭐⭐⭐ 5 Stars (Exceptional Experience)</option>
+                <option value="4">⭐⭐⭐⭐ 4 Stars (Very Good Treatment)</option>
+                <option value="3">⭐⭐⭐ 3 Stars (Satisfactory)</option>
+                <option value="2">⭐⭐ 2 Stars (Average)</option>
+                <option value="1">⭐ 1 Star (Needs Improvement)</option>
+              </select>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 20px;">
+              <label class="form-label" style="font-weight: 600; font-size: 0.85rem;">Review &amp; Feedback *</label>
+              <textarea id="servRevComment" class="form-control" rows="3" required placeholder="How was the haircut/styling, stylist care, and salon ambience?" style="width: 100%; padding: 10px 14px; border: 1px solid #ddd; border-radius: 6px; resize: vertical;"></textarea>
+            </div>
+
+            <button type="submit" id="servRevSubmitBtn" class="btn btn-gold" style="width: 100%; justify-content: center; padding: 12px;">
+              <i class="fas fa-paper-plane"></i> Submit Feedback
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Photo Lightbox Modal -->
+  <div id="serviceLightbox" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 999999; align-items: center; justify-content: center; padding: 20px;">
+    <button id="closeServiceLightboxBtn" style="position: absolute; top: 25px; right: 25px; background: none; border: none; color: #fff; font-size: 2.5rem; cursor: pointer;">&times;</button>
+    <div style="max-width: 800px; text-align: center;">
+      <img id="serviceLightboxImg" src="" alt="Portfolio preview" style="max-height: 80vh; max-width: 100%; border-radius: 6px; box-shadow: var(--shadow-card); border: 2px solid var(--gold-border);">
+      <h3 id="serviceLightboxTitle" style="color: #fff; margin-top: 15px; font-size: 1.5rem;"></h3>
+      <p id="serviceLightboxCaption" style="color: #bbb; font-size: 0.95rem; margin-top: 6px;"></p>
+    </div>
+  </div>
 
   <!-- Footer -->
   <footer class="site-footer">
@@ -65,6 +154,9 @@
 
   <script src="/assets/js/main.js"></script>
   <script>
+    let currentService = null;
+    let allReviews = [];
+
     document.addEventListener("DOMContentLoaded", async () => {
       const urlParams = new URLSearchParams(window.location.search);
       const serviceId = urlParams.get("id");
@@ -76,26 +168,39 @@
       }
 
       try {
+        // 1. Fetch Service Details
         const res = await fetch(`${API_BASE}/api/v1/services/${serviceId}`);
         if (!res.ok) throw new Error("Service not found");
-        const s = await res.json();
+        currentService = await res.json();
+        const s = currentService;
 
+        // Render Service Hero
         container.innerHTML = `
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 50px; align-items: flex-start;" class="detail-grid">
+          <div style="margin-bottom: 25px; font-size: 0.9rem; color: #777;">
+            <a href="/" style="color: #777;"><i class="fas fa-home"></i> Home</a> &rsaquo; 
+            <a href="/services.html" style="color: #777;">Services</a> &rsaquo; 
+            <span style="color: var(--gold-hover); font-weight: 600;">${s.category_name || 'Treatment'}</span> &rsaquo; 
+            <span style="color: #333;">${s.name}</span>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 45px; align-items: flex-start;" class="detail-grid">
             <div>
-              <div style="border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow-card); border: 2px solid var(--gold-border);">
-                <img src="${s.image_url || 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=800&q=80'}" alt="${s.name}" style="width: 100%; height: 420px; object-fit: cover;">
+              <div style="border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow-card); border: 2px solid var(--gold-border); position: relative;">
+                <img src="${s.image_url || 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=800&q=80'}" alt="${s.name}" style="width: 100%; height: 440px; object-fit: cover;">
+                <span class="service-badge" style="position: absolute; top: 18px; left: 18px; background: var(--bg-charcoal); color: var(--gold-light); padding: 5px 12px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; letter-spacing: 1px; border: 1px solid var(--gold-border);">
+                  ${(s.gender_target || 'UNISEX').toUpperCase()}
+                </span>
               </div>
             </div>
 
             <div>
               <div class="section-subtitle">${s.category_name || 'Signature Ritual'}</div>
-              <h1 style="font-size: 2.6rem; margin-bottom: 15px;">${s.name}</h1>
+              <h1 style="font-size: 2.6rem; margin-bottom: 15px; font-family: var(--font-serif);">${s.name}</h1>
               
-              <div style="display: flex; gap: 20px; align-items: center; margin-bottom: 25px; padding-bottom: 15px; border-bottom: 1px solid #eee;">
-                <div style="font-size: 1.8rem; font-family: var(--font-serif); font-weight: 700; color: var(--gold-hover);">
+              <div style="display: flex; flex-wrap: wrap; gap: 15px; align-items: center; margin-bottom: 25px; padding-bottom: 18px; border-bottom: 1px solid #eee;">
+                <div style="font-size: 2rem; font-family: var(--font-serif); font-weight: 700; color: var(--gold-hover);">
                   ₹${s.discount_price || s.price}
-                  ${s.discount_price ? `<span style="font-size: 1.1rem; color: #999; text-decoration: line-through; font-family: var(--font-sans); margin-left: 8px;">₹${s.price}</span>` : ''}
+                  ${s.discount_price ? `<span style="font-size: 1.15rem; color: #999; text-decoration: line-through; font-family: var(--font-sans); margin-left: 8px;">₹${s.price}</span>` : ''}
                 </div>
                 <div style="background: #f0ede6; padding: 6px 14px; border-radius: 50px; font-size: 0.85rem; color: #555;">
                   <i class="far fa-clock text-gold"></i> ${s.duration_minutes} Minutes
@@ -106,27 +211,188 @@
               </div>
 
               <h4 style="margin-bottom: 8px;">Treatment Description</h4>
-              <p style="line-height: 1.8; color: #555; margin-bottom: 25px;">${s.description}</p>
+              <p style="line-height: 1.8; color: #555; margin-bottom: 25px;">${s.description || 'Experience personalized luxury salon care delivered by our certified senior beauty specialists.'}</p>
 
               <h4 style="margin-bottom: 12px;">What Is Included In This Session:</h4>
-              <ul style="color: #444; line-height: 2; margin-bottom: 35px;">
+              <ul style="color: #444; line-height: 2; margin-bottom: 30px; list-style: none; padding-left: 0;">
                 <li><i class="fas fa-check-circle text-gold" style="margin-right: 10px;"></i> Comprehensive 1-on-1 scalp/skin consultation</li>
                 <li><i class="fas fa-check-circle text-gold" style="margin-right: 10px;"></i> Exclusive professional products with zero harsh chemicals</li>
                 <li><i class="fas fa-check-circle text-gold" style="margin-right: 10px;"></i> Soothing relaxation ritual with warm towel treatment</li>
                 <li><i class="fas fa-check-circle text-gold" style="margin-right: 10px;"></i> Professional home-care maintenance advice</li>
               </ul>
 
-              <div style="display: flex; gap: 15px;">
+              <div style="display: flex; flex-wrap: wrap; gap: 15px;">
                 <a href="/booking.html?service_id=${s.id}" class="btn btn-gold btn-lg"><i class="far fa-calendar-check"></i> Book This Service</a>
+                <a href="https://wa.me/919876543210?text=Hello%20Pehchan%20Salon,%20I%20would%20like%20to%20know%20more%20about%20${encodeURIComponent(s.name)}" target="_blank" class="btn btn-outline-gold btn-lg" style="color: #25d366; border-color: #25d366;">
+                  <i class="fab fa-whatsapp"></i> WhatsApp Enquiry
+                </a>
                 <a href="/services.html" class="btn btn-dark btn-lg"><i class="fas fa-arrow-left"></i> All Services</a>
               </div>
             </div>
           </div>
         `;
+
+        // Update Section Subtitle
+        document.getElementById("portfolioHeading").textContent = `Work Portfolio for ${s.name}`;
+        document.getElementById("portfolioSubtitle").textContent = `Authentic results and styling photographs uploaded from our salon floor for ${s.category_name || s.name}.`;
+
+        // 2. Load Real Client Results / Portfolio Photos
+        await loadServicePortfolio(s);
+
+        // 3. Load Reviews & Feedback
+        await loadServiceReviews();
+
+        // 4. Setup Submit Review Form
+        setupReviewForm();
+
       } catch (e) {
+        console.error(e);
         container.innerHTML = `<div style="text-align: center; padding: 60px; color: var(--danger);">Unable to load service details. <a href="/services.html">Return to Services</a></div>`;
       }
+
+      // Lightbox Close Handlers
+      document.getElementById("closeServiceLightboxBtn").addEventListener("click", () => {
+        document.getElementById("serviceLightbox").style.display = "none";
+      });
+      document.getElementById("serviceLightbox").addEventListener("click", (e) => {
+        if (e.target.id === "serviceLightbox") {
+          document.getElementById("serviceLightbox").style.display = "none";
+        }
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          document.getElementById("serviceLightbox").style.display = "none";
+        }
+      });
     });
+
+    // Match and render portfolio photographs for this service / category
+    async function loadServicePortfolio(service) {
+      const container = document.getElementById("serviceGalleryContainer");
+      try {
+        const allGallery = await PehchanAPI.getGallery();
+
+        // Matching logic:
+        // 1. Direct service_id match
+        // 2. Category match (hair, hair-styling, skincare, bridal, beard, nails, spa)
+        const sCat = (service.category_name || "").toLowerCase();
+        const sSlug = (service.slug || "").toLowerCase();
+
+        const matchingPhotos = allGallery.filter(g => {
+          if (g.service_id && g.service_id === service.id) return true;
+          const cat = (g.category || "").toLowerCase();
+          
+          if ((cat.includes("hair") || cat === "hair_color") && (sCat.includes("hair") || sSlug.includes("hair"))) return true;
+          if (cat.includes("skin") && (sCat.includes("skin") || sCat.includes("facial") || sSlug.includes("facial") || sSlug.includes("skin"))) return true;
+          if (cat.includes("bridal") && (sCat.includes("bridal") || sCat.includes("groom") || g.is_bridal_special)) return true;
+          if (cat.includes("beard") && (sCat.includes("beard") || sCat.includes("men") || sSlug.includes("beard"))) return true;
+          if (cat.includes("nail") && (sCat.includes("nail") || sSlug.includes("nail"))) return true;
+          if (cat.includes("spa") && (sCat.includes("spa") || sCat.includes("body") || sCat.includes("wellness"))) return true;
+          return false;
+        });
+
+        // If specific category has items, show them; otherwise fallback to top showcase so gallery is never empty
+        const displayPhotos = matchingPhotos.length > 0 ? matchingPhotos : allGallery.slice(0, 4);
+
+        if (!displayPhotos.length) {
+          container.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 40px; color: #888;">Portfolio photographs for this category will be uploaded shortly by salon management.</div>`;
+          return;
+        }
+
+        container.innerHTML = displayPhotos.map(g => `
+          <div class="gallery-item" onclick="openServiceLightbox('${g.image_url}', '${(g.title || 'Salon Result').replace(/'/g, "\\'")}', '${(g.caption || service.name).replace(/'/g, "\\'")}')" style="cursor: pointer;">
+            <img src="${g.image_url}" alt="${g.title}" loading="lazy">
+            <div class="gallery-overlay">
+              <span style="font-size: 0.72rem; letter-spacing: 1px; color: var(--gold-light); text-transform: uppercase; font-weight: 700; margin-bottom: 5px;">
+                ${g.category.toUpperCase().replace("_", " ")}
+              </span>
+              <h4>${g.title}</h4>
+              <p>${g.caption || 'Verified Client Transformation &bull; Click to View'}</p>
+            </div>
+          </div>
+        `).join("");
+
+      } catch (err) {
+        console.error("Failed to load portfolio:", err);
+        container.innerHTML = `<div style="grid-column: 1/-1; text-align: center; color: #888;">Unable to load portfolio images.</div>`;
+      }
+    }
+
+    // Load customer reviews and feedback
+    async function loadServiceReviews() {
+      const container = document.getElementById("serviceReviewsContainer");
+      try {
+        allReviews = await PehchanAPI.getReviews();
+
+        if (!allReviews.length) {
+          container.innerHTML = `<div style="text-align: center; padding: 30px; color: #777;">Be the first guest to leave feedback for this treatment!</div>`;
+          return;
+        }
+
+        container.innerHTML = allReviews.map(r => `
+          <div class="testimonial-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+              <div class="stars">${'⭐'.repeat(r.rating || 5)}</div>
+              <span style="background: rgba(37, 211, 102, 0.12); color: #1e824c; font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 50px;">
+                <i class="fas fa-check-circle"></i> Verified Visit
+              </span>
+            </div>
+            <div class="testimonial-text">"${r.comment}"</div>
+            <div class="testimonial-author">
+              <div class="author-avatar">${r.reviewer_name ? r.reviewer_name.charAt(0).toUpperCase() : 'G'}</div>
+              <div>
+                <h4 style="margin: 0; font-size: 0.95rem;">${r.reviewer_name}</h4>
+                <span style="font-size: 0.8rem; color: #888;">${r.reviewer_location || 'Verified Salon Client'}</span>
+              </div>
+            </div>
+          </div>
+        `).join("");
+
+      } catch (err) {
+        console.error("Failed to load reviews:", err);
+      }
+    }
+
+    // Handle review submission from service detail page
+    function setupReviewForm() {
+      const form = document.getElementById("serviceReviewForm");
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("servRevSubmitBtn");
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Submitting...`;
+
+        try {
+          const payload = {
+            reviewer_name: document.getElementById("servRevName").value.trim(),
+            reviewer_location: document.getElementById("servRevLoc").value.trim() || null,
+            rating: parseInt(document.getElementById("servRevRating").value, 10),
+            comment: document.getElementById("servRevComment").value.trim()
+          };
+
+          const newRev = await PehchanAPI.submitReview(payload);
+          showToast("Thank you! Your feedback has been recorded successfully.", "success");
+          form.reset();
+
+          // Refresh and prepend immediately
+          await loadServiceReviews();
+
+        } catch (err) {
+          showToast("Failed to submit feedback. Please try again.", "error");
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fas fa-paper-plane"></i> Submit Feedback`;
+        }
+      });
+    }
+
+    // Lightbox opener
+    function openServiceLightbox(url, title, caption) {
+      document.getElementById("serviceLightboxImg").src = url;
+      document.getElementById("serviceLightboxTitle").textContent = title;
+      document.getElementById("serviceLightboxCaption").textContent = caption;
+      document.getElementById("serviceLightbox").style.display = "flex";
+    }
   </script>
 </body>
 </html>

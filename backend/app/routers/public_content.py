@@ -59,21 +59,44 @@ def get_active_offers():
 @router.get("/gallery", response_model=List[GalleryImageResponse])
 def get_gallery_images(
     category: Optional[str] = Query(None),
-    bridal_only: Optional[bool] = Query(False)
+    bridal_only: Optional[bool] = Query(False),
+    service_id: Optional[str] = Query(None)
 ):
-    """Retrieve portfolio showcase images with category or bridal filters."""
+    """Retrieve portfolio showcase images with category, service, or bridal filters."""
     conn = get_db_connection()
     try:
         query = """
-        SELECT id, title, category, image_url, thumbnail_url, caption,
+        SELECT id, title, category, service_id, image_url, thumbnail_url, caption,
                is_bridal_special, sort_order
         FROM gallery_images
         WHERE 1=1
         """
         params = []
-        if category:
-            query += " AND category = ?"
-            params.append(category.lower())
+
+        if service_id and category:
+            query += " AND (service_id = ? OR category LIKE ? OR category = ?)"
+            params.extend([service_id, f"%{category.lower()}%", category.lower()])
+        elif service_id:
+            query += " AND service_id = ?"
+            params.append(service_id)
+        elif category:
+            cat_clean = category.lower().strip()
+            if cat_clean in ("hair", "hair-styling", "hair-color-treatments", "hair_styling", "hair_color"):
+                query += " AND (category LIKE '%hair%' OR category = 'hair')"
+            elif cat_clean in ("skin", "skincare", "skin-care-facials", "facials"):
+                query += " AND (category LIKE '%skin%' OR category = 'skincare' OR category LIKE '%facial%')"
+            elif cat_clean in ("bridal", "bridal-groom-lounge", "wedding"):
+                query += " AND (category LIKE '%bridal%' OR is_bridal_special = 1)"
+            elif cat_clean in ("beard", "beard-mens-grooming", "men", "grooming"):
+                query += " AND (category LIKE '%beard%' OR category LIKE '%groom%')"
+            elif cat_clean in ("nails", "nail", "nail-art-extensions"):
+                query += " AND (category LIKE '%nail%')"
+            elif cat_clean in ("spa", "body-spa-wellness", "wellness"):
+                query += " AND (category LIKE '%spa%' OR category LIKE '%wellness%')"
+            else:
+                query += " AND (category = ? OR category LIKE ?)"
+                params.extend([cat_clean, f"%{cat_clean}%"])
+
         if bridal_only:
             query += " AND is_bridal_special = 1"
 

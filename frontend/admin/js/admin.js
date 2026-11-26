@@ -185,6 +185,8 @@ function initEventListeners() {
     document.getElementById("galleryModalForm").reset();
     const prev = document.getElementById("galPreview");
     if (prev) prev.style.display = "none";
+    const galServ = document.getElementById("galServiceSelect");
+    if (galServ) galServ.value = "";
     openModal("galleryModalOverlay");
   });
 
@@ -504,6 +506,13 @@ async function loadServices() {
     const catSelect = document.getElementById("servCategorySelect");
     catSelect.innerHTML = categories.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
 
+    // Populate gallery linked service select
+    const galServSelect = document.getElementById("galServiceSelect");
+    if (galServSelect) {
+      galServSelect.innerHTML = `<option value="">-- All Services in Category (Recommended) --</option>` +
+        services.map(s => `<option value="${s.id}">${s.name} (${s.category_name || 'General'})</option>`).join("");
+    }
+
     const tbody = document.getElementById("adminServicesTableBody");
     tbody.innerHTML = services.map(s => `
       <tr>
@@ -800,6 +809,7 @@ async function handleSaveGallery(e) {
   const payload = {
     title: document.getElementById("galTitle").value.trim(),
     category: document.getElementById("galCategory").value,
+    service_id: document.getElementById("galServiceSelect") ? (document.getElementById("galServiceSelect").value || null) : null,
     image_url: imgUrl,
     caption: document.getElementById("galCaption").value.trim() || null,
     is_bridal_special: document.getElementById("galIsBridal").checked,

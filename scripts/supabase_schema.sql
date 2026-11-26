@@ -193,8 +193,8 @@ CREATE INDEX IF NOT EXISTS idx_offers_active ON offers(is_active);
 CREATE TABLE IF NOT EXISTS gallery_images (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     title VARCHAR(150) NOT NULL,
-    category VARCHAR(60) NOT NULL DEFAULT 'hair' 
-        CHECK (category IN ('hair', 'bridal', 'skincare', 'makeup', 'nails', 'beard', 'salon_interior')),
+    category VARCHAR(60) NOT NULL DEFAULT 'hair',
+    service_id UUID REFERENCES services(id) ON DELETE SET NULL,
     image_url TEXT NOT NULL,
     thumbnail_url TEXT,
     caption TEXT,

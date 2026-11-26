@@ -85,10 +85,13 @@ def test_booking_workflow_and_duplicate_prevention():
     serv_resp = client.get("/api/v1/services")
     serv_id = serv_resp.json()[0]["id"]
 
+    import random
     unique_phone = f"+9198{uuid.uuid4().int % 100000000:08d}"
+    random_month = random.randint(1, 12)
+    random_day = random.randint(10, 28)
     booking_payload = {
         "service_id": serv_id,
-        "appointment_date": "2026-12-22",
+        "appointment_date": f"2028-{random_month:02d}-{random_day:02d}",
         "start_time": "11:00",
         "customer_name": "Aarav Mehra",
         "customer_email": "aarav.mehra@example.com",
@@ -199,4 +202,50 @@ def test_admin_image_upload():
     bad_files = {"file": ("malicious.exe", b"fake binary content", "application/octet-stream")}
     bad_resp = client.post("/api/v1/admin/upload-image", headers=headers, files=bad_files)
     assert bad_resp.status_code == 400
+
+
+def test_gallery_service_and_category_filtering():
+    """Verify gallery photos can be linked to services and filtered by category/service."""
+    login_resp = client.post("/api/v1/auth/login", json={"email": "admin@pehchansalon.com", "password": "AdminPehchan@2026"})
+    token = login_resp.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Fetch a service id
+    serv_resp = client.get("/api/v1/services")
+    assert serv_resp.status_code == 200
+    target_service = serv_resp.json()[0]
+    service_id = target_service["id"]
+
+    # Add a gallery image linked to this service
+    gal_payload = {
+        "title": "Transformation Test Haircut",
+        "category": "hair",
+        "service_id": service_id,
+        "image_url": "https://images.unsplash.com/photo-1560066984-138dadb4c035",
+        "caption": "Precision layers and blow-dry styling",
+        "is_bridal_special": False,
+        "sort_order": 1
+    }
+    create_resp = client.post("/api/v1/admin/gallery", headers=headers, json=gal_payload)
+    assert create_resp.status_code == 201
+    created_img = create_resp.json()
+    img_id = created_img["id"]
+    assert created_img["service_id"] == service_id
+
+    # Filter gallery by service_id
+    gal_by_serv = client.get(f"/api/v1/public/gallery?service_id={service_id}")
+    assert gal_by_serv.status_code == 200
+    items = gal_by_serv.json()
+    assert any(i["id"] == img_id for i in items)
+
+    # Filter gallery by category
+    gal_by_cat = client.get("/api/v1/public/gallery?category=hair")
+    assert gal_by_cat.status_code == 200
+    cat_items = gal_by_cat.json()
+    assert any(i["id"] == img_id for i in cat_items)
+
+    # Delete test photo
+    del_resp = client.delete(f"/api/v1/admin/gallery/{img_id}", headers=headers)
+    assert del_resp.status_code == 204
+
 

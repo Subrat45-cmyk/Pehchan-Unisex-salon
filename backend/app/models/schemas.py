@@ -244,6 +244,7 @@ class GalleryImageResponse(BaseModel):
     id: str
     title: str
     category: str
+    service_id: Optional[str] = None
     image_url: str
     thumbnail_url: Optional[str] = None
     caption: Optional[str] = None
@@ -254,6 +255,7 @@ class GalleryImageResponse(BaseModel):
 class GalleryImageCreate(BaseModel):
     title: str
     category: str = "hair"
+    service_id: Optional[str] = None
     image_url: str
     caption: Optional[str] = None
     is_bridal_special: bool = False

@@ -613,12 +613,12 @@ def add_gallery_image(img: GalleryImageCreate, admin: dict = Depends(get_current
         conn.execute(
             """
             INSERT INTO gallery_images (
-                id, title, category, image_url, thumbnail_url, caption,
+                id, title, category, service_id, image_url, thumbnail_url, caption,
                 is_bridal_special, sort_order
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
-                img_id, img.title, img.category, img.image_url,
+                img_id, img.title, img.category, img.service_id, img.image_url,
                 img.image_url, img.caption, int(img.is_bridal_special), img.sort_order
             )
         )
