@@ -4,10 +4,13 @@ Provides comprehensive administrative controls for the salon owner and managers.
 All endpoints require Bearer JWT authentication.
 """
 
+import os
+import re
 import uuid
+from pathlib import Path
 from datetime import datetime, date
 from typing import List, Optional
-from fastapi import APIRouter, HTTPException, Depends, Query, status
+from fastapi import APIRouter, HTTPException, Depends, Query, status, UploadFile, File
 from backend.app.routers.auth import get_current_admin
 from backend.app.models.schemas import (
     AdminSummaryResponse,
@@ -549,6 +552,53 @@ def delete_offer(offer_id: str, admin: dict = Depends(get_current_admin)):
         conn.commit()
     finally:
         conn.close()
+
+
+# ==============================================================================
+# Image Uploads (Folder / Mobile Gallery)
+# ==============================================================================
+UPLOAD_DIR = Path(__file__).resolve().parent.parent.parent.parent / "frontend" / "assets" / "images" / "uploads"
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg", ".bmp", ".avif"}
+
+@router.post("/upload-image")
+async def upload_admin_image(
+    file: UploadFile = File(...),
+    admin: dict = Depends(get_current_admin)
+):
+    """Upload an image file from laptop/desktop folder or mobile device gallery."""
+    if not file or not file.filename:
+        raise HTTPException(status_code=400, detail="No file selected")
+
+    ext = os.path.splitext(file.filename)[1].lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid file extension ({ext}). Allowed: {', '.join(sorted(ALLOWED_EXTENSIONS))}"
+        )
+
+    # Clean filename and generate unique name
+    base_name = os.path.splitext(file.filename)[0]
+    clean_name = re.sub(r'[^a-zA-Z0-9_\-]', '', base_name)[:25] or "image"
+    unique_name = f"{clean_name}_{uuid.uuid4().hex[:8]}{ext}"
+    dest_path = UPLOAD_DIR / unique_name
+
+    try:
+        content = await file.read()
+        if len(content) > 15 * 1024 * 1024:
+            raise HTTPException(status_code=400, detail="Image size exceeds 15MB limit")
+        with open(dest_path, "wb") as f:
+            f.write(content)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to save image: {str(e)}")
+
+    return {
+        "status": "success",
+        "filename": unique_name,
+        "url": f"/assets/images/uploads/{unique_name}"
+    }
 
 
 # ==============================================================================
