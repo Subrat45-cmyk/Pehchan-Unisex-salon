@@ -177,10 +177,14 @@ function initEventListeners() {
   document.getElementById("openAddOfferModalBtn").addEventListener("click", () => {
     document.getElementById("offerModalForm").reset();
     document.getElementById("offerValidFrom").value = new Date().toISOString().split("T")[0];
+    const prev = document.getElementById("offerPreview");
+    if (prev) prev.style.display = "none";
     openModal("offerModalOverlay");
   });
   document.getElementById("openAddGalleryModalBtn").addEventListener("click", () => {
     document.getElementById("galleryModalForm").reset();
+    const prev = document.getElementById("galPreview");
+    if (prev) prev.style.display = "none";
     openModal("galleryModalOverlay");
   });
 
@@ -191,6 +195,139 @@ function initEventListeners() {
   document.getElementById("galleryModalForm").addEventListener("submit", handleSaveGallery);
   document.getElementById("rescheduleModalForm").addEventListener("submit", handleRescheduleSubmit);
   document.getElementById("salonSettingsForm").addEventListener("submit", handleSaveSettings);
+
+  // Bind Image Uploads (Folder on PC / Gallery on Mobile)
+  bindImageUpload({
+    fileInputId: "servFileInput",
+    urlInputId: "servImage",
+    previewId: "servPreview",
+    previewImgId: "servPreviewImg",
+    previewNameId: "servPreviewName",
+    clearBtnId: "servClearBtn"
+  });
+
+  bindImageUpload({
+    fileInputId: "staffFileInput",
+    urlInputId: "staffPhoto",
+    previewId: "staffPreview",
+    previewImgId: "staffPreviewImg",
+    previewNameId: "staffPreviewName",
+    clearBtnId: "staffClearBtn"
+  });
+
+  bindImageUpload({
+    fileInputId: "offerFileInput",
+    urlInputId: "offerImg",
+    previewId: "offerPreview",
+    previewImgId: "offerPreviewImg",
+    previewNameId: "offerPreviewName",
+    clearBtnId: "offerClearBtn"
+  });
+
+  bindImageUpload({
+    fileInputId: "galFileInput",
+    urlInputId: "galImgUrl",
+    previewId: "galPreview",
+    previewImgId: "galPreviewImg",
+    previewNameId: "galPreviewName",
+    clearBtnId: "galClearBtn"
+  });
+}
+
+// Admin Toast Helper
+function showAdminToast(message, type = "info") {
+  let container = document.querySelector(".admin-toast-container");
+  if (!container) {
+    container = document.createElement("div");
+    container.className = "admin-toast-container";
+    document.body.appendChild(container);
+  }
+
+  const toast = document.createElement("div");
+  toast.className = `admin-toast ${type}`;
+  toast.innerHTML = `
+    <i class="fas ${type === 'success' ? 'fa-check-circle text-gold' : type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle'}"></i>
+    <span>${message}</span>
+  `;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.opacity = "0";
+    toast.style.transform = "translateY(10px)";
+    toast.style.transition = "all 0.3s ease";
+    setTimeout(() => toast.remove(), 300);
+  }, 3500);
+}
+
+// Generic Image Upload Handler (Opens Folder on Desktop or Gallery on Mobile)
+function bindImageUpload({ fileInputId, urlInputId, previewId, previewImgId, previewNameId, clearBtnId }) {
+  const fileInput = document.getElementById(fileInputId);
+  const urlInput = document.getElementById(urlInputId);
+  const preview = document.getElementById(previewId);
+  const previewImg = document.getElementById(previewImgId);
+  const previewName = document.getElementById(previewNameId);
+  const clearBtn = document.getElementById(clearBtnId);
+
+  if (!fileInput) return;
+
+  fileInput.addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    // Show immediate local preview from client file
+    const reader = new FileReader();
+    reader.onload = (re) => {
+      previewImg.src = re.target.result;
+      previewName.textContent = file.name + " (Uploading...)";
+      preview.style.display = "flex";
+    };
+    reader.readAsDataURL(file);
+
+    // Upload to backend
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const res = await fetch(`${API_BASE}/api/v1/admin/upload-image`, {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${authToken}` },
+        body: formData
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Upload failed");
+
+      urlInput.value = data.url;
+      previewName.textContent = file.name + " (Ready)";
+      showAdminToast("Image uploaded successfully!", "success");
+    } catch (err) {
+      alert("Image upload failed: " + err.message);
+      preview.style.display = "none";
+      urlInput.value = "";
+    }
+  });
+
+  if (clearBtn) {
+    clearBtn.addEventListener("click", () => {
+      fileInput.value = "";
+      urlInput.value = "";
+      previewImg.src = "";
+      previewName.textContent = "";
+      preview.style.display = "none";
+    });
+  }
+
+  if (urlInput) {
+    urlInput.addEventListener("input", () => {
+      const val = urlInput.value.trim();
+      if (val) {
+        previewImg.src = val;
+        previewName.textContent = "Web Image URL";
+        preview.style.display = "flex";
+      } else {
+        preview.style.display = "none";
+      }
+    });
+  }
 }
 
 // 1. Overview API
@@ -392,6 +529,8 @@ function openAddServiceModal() {
   document.getElementById("serviceModalTitle").textContent = "Add Salon Service";
   document.getElementById("modalServiceId").value = "";
   document.getElementById("serviceModalForm").reset();
+  const servPrev = document.getElementById("servPreview");
+  if (servPrev) servPrev.style.display = "none";
   openModal("serviceModalOverlay");
 }
 
@@ -409,6 +548,16 @@ async function openEditServiceModal(id) {
     document.getElementById("servDiscountPrice").value = s.discount_price || "";
     document.getElementById("servImage").value = s.image_url || "";
     document.getElementById("servDesc").value = s.description || "";
+    
+    const servPrev = document.getElementById("servPreview");
+    if (s.image_url) {
+      document.getElementById("servPreviewImg").src = s.image_url;
+      document.getElementById("servPreviewName").textContent = "Current Service Image";
+      if (servPrev) servPrev.style.display = "flex";
+    } else if (servPrev) {
+      servPrev.style.display = "none";
+    }
+
     openModal("serviceModalOverlay");
   } catch (e) {
     console.error(e);
@@ -488,6 +637,8 @@ function openAddStaffModal() {
   document.getElementById("staffModalTitle").textContent = "Add Specialist";
   document.getElementById("modalStaffId").value = "";
   document.getElementById("staffModalForm").reset();
+  const staffPrev = document.getElementById("staffPreview");
+  if (staffPrev) staffPrev.style.display = "none";
   openModal("staffModalOverlay");
 }
 
@@ -504,6 +655,16 @@ async function openEditStaffModal(id) {
     document.getElementById("staffRating").value = s.rating;
     document.getElementById("staffPhoto").value = s.photo_url || "";
     document.getElementById("staffBio").value = s.bio || "";
+    
+    const staffPrev = document.getElementById("staffPreview");
+    if (s.photo_url) {
+      document.getElementById("staffPreviewImg").src = s.photo_url;
+      document.getElementById("staffPreviewName").textContent = "Current Specialist Photo";
+      if (staffPrev) staffPrev.style.display = "flex";
+    } else if (staffPrev) {
+      staffPrev.style.display = "none";
+    }
+
     openModal("staffModalOverlay");
   } catch (e) {
     console.error(e);
@@ -630,10 +791,16 @@ async function loadGallery() {
 
 async function handleSaveGallery(e) {
   e.preventDefault();
+  const imgUrl = document.getElementById("galImgUrl").value.trim();
+  if (!imgUrl) {
+    showAdminToast("Please choose an image from your folder/gallery or provide an Image URL.", "error");
+    return;
+  }
+
   const payload = {
     title: document.getElementById("galTitle").value.trim(),
     category: document.getElementById("galCategory").value,
-    image_url: document.getElementById("galImgUrl").value.trim(),
+    image_url: imgUrl,
     caption: document.getElementById("galCaption").value.trim() || null,
     is_bridal_special: document.getElementById("galIsBridal").checked,
     sort_order: 0
@@ -650,7 +817,10 @@ async function handleSaveGallery(e) {
 
   if (res.ok) {
     closeModal("galleryModalOverlay");
+    showAdminToast("Portfolio photo added successfully!", "success");
     loadGallery();
+  } else {
+    showAdminToast("Failed to save portfolio photo.", "error");
   }
 }
 
