@@ -188,6 +188,13 @@ def test_admin_image_upload():
     assert data["url"].startswith("/assets/images/uploads/")
     assert data["filename"].endswith(".png")
 
+    # Clean up test uploaded file from disk
+    import os
+    from backend.app.routers.admin import UPLOAD_DIR
+    uploaded_file_path = UPLOAD_DIR / data["filename"]
+    if os.path.exists(uploaded_file_path):
+        os.remove(uploaded_file_path)
+
     # Upload invalid extension
     bad_files = {"file": ("malicious.exe", b"fake binary content", "application/octet-stream")}
     bad_resp = client.post("/api/v1/admin/upload-image", headers=headers, files=bad_files)

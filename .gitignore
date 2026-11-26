@@ -10,3 +10,5 @@ build/
 *.sqlite
 *.sqlite3
 *.log
+frontend/assets/images/uploads/*
+!frontend/assets/images/uploads/.gitkeep
