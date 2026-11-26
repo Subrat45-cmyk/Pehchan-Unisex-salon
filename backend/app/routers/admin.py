@@ -33,6 +33,7 @@ from backend.app.models.schemas import (
 from backend.app.db.connection import get_db_connection
 from backend.app.services.calendar import time_to_minutes, minutes_to_time
 from backend.app.services.notification import dispatch_status_change
+from backend.app.routers.public_content import _enrich_gallery_row
 
 router = APIRouter(prefix="/api/v1/admin", tags=["Admin Dashboard"])
 
@@ -623,35 +624,34 @@ def add_gallery_image(img: GalleryImageCreate, admin: dict = Depends(get_current
             )
         )
         conn.commit()
+
+        # Load active services for fallback resolution
+        services = [
+            dict(r) for r in conn.execute(
+                """
+                SELECT s.id, s.name, s.slug, sc.slug AS category_slug
+                FROM services s
+                LEFT JOIN service_categories sc ON s.category_id = sc.id
+                WHERE s.is_active = 1
+                ORDER BY s.is_featured DESC, s.sort_order ASC
+                """
+            ).fetchall()
+        ]
+
         row = conn.execute(
             """
             SELECT gi.id, gi.title, gi.category, gi.service_id,
-                   COALESCE(s.name, def_s.name) AS service_name,
-                   COALESCE(s.id, def_s.id) AS resolved_service_id,
-                   COALESCE(s.slug, def_s.slug) AS service_slug,
+                   s.name AS service_name, s.slug AS service_slug,
                    gi.image_url, gi.thumbnail_url, gi.caption,
                    gi.is_bridal_special, gi.sort_order
             FROM gallery_images gi
             LEFT JOIN services s ON gi.service_id = s.id
-            LEFT JOIN services def_s ON def_s.id = (
-                SELECT s2.id FROM services s2
-                LEFT JOIN service_categories sc2 ON s2.category_id = sc2.id
-                WHERE (gi.category = 'hair' AND sc2.slug = 'hair-styling')
-                   OR (gi.category = 'hair_color' AND sc2.slug = 'hair-color-treatments')
-                   OR (gi.category = 'nails' AND sc2.slug = 'nail-art-extensions')
-                   OR (gi.category = 'skincare' AND sc2.slug = 'skin-care-facials')
-                   OR (gi.category = 'bridal' AND sc2.slug = 'bridal-groom-lounge')
-                   OR (gi.category = 'beard' AND sc2.slug = 'beard-mens-grooming')
-                   OR (gi.category = 'spa' AND sc2.slug = 'body-spa-wellness')
-                   OR (gi.category = 'salon_interior' AND sc2.slug = 'hair-styling')
-                ORDER BY s2.is_featured DESC, s2.sort_order ASC
-                LIMIT 1
-            )
             WHERE gi.id = ?
             """,
             (img_id,)
         ).fetchone()
-        return {**dict(row), "is_bridal_special": bool(row["is_bridal_special"])}
+
+        return _enrich_gallery_row(dict(row), services)
     finally:
         conn.close()
 

@@ -152,8 +152,10 @@
       container.innerHTML = items.map(g => {
         const targetServiceId = g.service_id || g.resolved_service_id || '';
         const targetServiceName = g.service_name || 'Treatment';
+        const serviceUrl = targetServiceId ? `/service-details.html?id=${encodeURIComponent(targetServiceId)}` : `/services.html?category=${encodeURIComponent(g.category || '')}`;
+
         return `
-          <div class="gallery-item" onclick="openServiceOrLightbox(event, '${targetServiceId}', '${g.category}', '${g.image_url}', '${g.title.replace(/'/g, "\\'")}', '${(g.caption || '').replace(/'/g, "\\'")}', '${targetServiceName.replace(/'/g, "\\'")}')" style="cursor: pointer;">
+          <a href="${serviceUrl}" class="gallery-item" style="text-decoration: none; color: inherit; display: block;" title="Click to open ${targetServiceName} on the site">
             <img src="${g.image_url}" alt="${g.title}" loading="lazy">
             <div class="gallery-overlay">
               <span style="font-size: 0.72rem; letter-spacing: 1px; color: var(--gold-light); text-transform: uppercase; font-weight: 700; margin-bottom: 5px;">
@@ -161,16 +163,16 @@
               </span>
               <h4>${g.title}</h4>
               <p>${g.caption || 'Verified Salon Transformation'}</p>
-              <div style="margin-top: 12px; display: flex; gap: 8px; justify-content: center; align-items: center;">
-                <span class="btn btn-gold btn-sm" style="padding: 6px 14px; font-size: 0.82rem; pointer-events: none;">
-                  <i class="fas fa-sparkles"></i> View ${targetServiceName} &amp; Book
+              <div style="margin-top: 14px; display: flex; gap: 8px; justify-content: center; align-items: center;">
+                <span class="btn btn-gold btn-sm" style="padding: 7px 16px; font-size: 0.84rem;">
+                  <i class="fas fa-sparkles"></i> Open ${targetServiceName} &rarr;
                 </span>
-                <button type="button" class="btn-action" onclick="event.stopPropagation(); openLightbox('${g.image_url}', '${g.title.replace(/'/g, "\\'")}', '${(g.caption || '').replace(/'/g, "\\'")}', '${targetServiceId}', '${targetServiceName.replace(/'/g, "\\'")}')" title="Zoom Photograph" style="background: rgba(0,0,0,0.6); color: #fff; border: 1px solid rgba(255,255,255,0.4); border-radius: 50%; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;">
+                <button type="button" class="btn-action" onclick="event.preventDefault(); event.stopPropagation(); openLightbox('${g.image_url}', '${g.title.replace(/'/g, "\\'")}', '${(g.caption || '').replace(/'/g, "\\'")}', '${serviceUrl}', '${targetServiceName.replace(/'/g, "\\'")}')" title="Zoom Photograph" style="background: rgba(0,0,0,0.65); color: #fff; border: 1px solid rgba(255,255,255,0.45); border-radius: 50%; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;">
                   <i class="fas fa-search-plus"></i>
                 </button>
               </div>
             </div>
-          </div>
+          </a>
         `;
       }).join("");
     }

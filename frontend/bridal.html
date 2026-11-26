@@ -138,15 +138,27 @@
       const bridalImages = await PehchanAPI.getGallery(null, true);
       const galleryDiv = document.getElementById("bridalGalleryContainer");
       if (galleryDiv && bridalImages.length) {
-        galleryDiv.innerHTML = bridalImages.map(img => `
-          <div class="gallery-item">
-            <img src="${img.image_url}" alt="${img.title}" loading="lazy">
-            <div class="gallery-overlay" style="opacity: 1; background: linear-gradient(to top, rgba(18,18,18,0.85) 0%, transparent 60%);">
-              <h4>${img.title}</h4>
-              <p>${img.caption || 'HD Signature Bridal Artistry'}</p>
-            </div>
-          </div>
-        `).join("");
+        galleryDiv.innerHTML = bridalImages.map(img => {
+          const targetId = img.service_id || img.resolved_service_id || '5157ff44-3751-4fd7-8df4-f31e07490ad9';
+          const targetName = img.service_name || 'Signature HD Bridal Makeup';
+          return `
+            <a href="/service-details.html?id=${encodeURIComponent(targetId)}" class="gallery-item" style="text-decoration: none; color: inherit; display: block;" title="Click to open ${targetName} details & booking">
+              <img src="${img.image_url}" alt="${img.title}" loading="lazy">
+              <div class="gallery-overlay" style="opacity: 1; background: linear-gradient(to top, rgba(18,18,18,0.92) 0%, rgba(18,18,18,0.4) 50%, transparent 80%); display: flex; flex-direction: column; justify-content: flex-end; padding: 22px;">
+                <span style="font-size: 0.72rem; letter-spacing: 1px; color: var(--gold-light); text-transform: uppercase; font-weight: 700; margin-bottom: 5px;">
+                  <i class="fas fa-crown text-gold"></i> BRIDAL SPECIAL
+                </span>
+                <h4 style="color: #fff; font-size: 1.2rem; margin-bottom: 5px;">${img.title}</h4>
+                <p style="color: #bbb; font-size: 0.85rem; margin-bottom: 12px;">${img.caption || 'HD Signature Bridal Artistry'}</p>
+                <div>
+                  <span class="btn btn-gold btn-sm" style="padding: 6px 14px; font-size: 0.8rem;">
+                    <i class="fas fa-sparkles"></i> Open ${targetName} &rarr;
+                  </span>
+                </div>
+              </div>
+            </a>
+          `;
+        }).join("");
       }
 
       // 2. Load Bridal Offers
