@@ -66,41 +66,60 @@ def get_gallery_images(
     conn = get_db_connection()
     try:
         query = """
-        SELECT id, title, category, service_id, image_url, thumbnail_url, caption,
-               is_bridal_special, sort_order
-        FROM gallery_images
+        SELECT gi.id, gi.title, gi.category, gi.service_id,
+               COALESCE(s.name, def_s.name) AS service_name,
+               COALESCE(s.id, def_s.id) AS resolved_service_id,
+               COALESCE(s.slug, def_s.slug) AS service_slug,
+               gi.image_url, gi.thumbnail_url, gi.caption,
+               gi.is_bridal_special, gi.sort_order
+        FROM gallery_images gi
+        LEFT JOIN services s ON gi.service_id = s.id
+        LEFT JOIN services def_s ON def_s.id = (
+            SELECT s2.id FROM services s2
+            LEFT JOIN service_categories sc2 ON s2.category_id = sc2.id
+            WHERE (gi.category = 'hair' AND sc2.slug = 'hair-styling')
+               OR (gi.category = 'hair_color' AND sc2.slug = 'hair-color-treatments')
+               OR (gi.category = 'nails' AND sc2.slug = 'nail-art-extensions')
+               OR (gi.category = 'skincare' AND sc2.slug = 'skin-care-facials')
+               OR (gi.category = 'bridal' AND sc2.slug = 'bridal-groom-lounge')
+               OR (gi.category = 'beard' AND sc2.slug = 'beard-mens-grooming')
+               OR (gi.category = 'spa' AND sc2.slug = 'body-spa-wellness')
+               OR (gi.category = 'salon_interior' AND sc2.slug = 'hair-styling')
+            ORDER BY s2.is_featured DESC, s2.sort_order ASC
+            LIMIT 1
+        )
         WHERE 1=1
         """
         params = []
 
         if service_id and category:
-            query += " AND (service_id = ? OR category LIKE ? OR category = ?)"
+            query += " AND (gi.service_id = ? OR gi.category LIKE ? OR gi.category = ?)"
             params.extend([service_id, f"%{category.lower()}%", category.lower()])
         elif service_id:
-            query += " AND service_id = ?"
+            query += " AND gi.service_id = ?"
             params.append(service_id)
         elif category:
             cat_clean = category.lower().strip()
             if cat_clean in ("hair", "hair-styling", "hair-color-treatments", "hair_styling", "hair_color"):
-                query += " AND (category LIKE '%hair%' OR category = 'hair')"
+                query += " AND (gi.category LIKE '%hair%' OR gi.category = 'hair')"
             elif cat_clean in ("skin", "skincare", "skin-care-facials", "facials"):
-                query += " AND (category LIKE '%skin%' OR category = 'skincare' OR category LIKE '%facial%')"
+                query += " AND (gi.category LIKE '%skin%' OR gi.category = 'skincare' OR gi.category LIKE '%facial%')"
             elif cat_clean in ("bridal", "bridal-groom-lounge", "wedding"):
-                query += " AND (category LIKE '%bridal%' OR is_bridal_special = 1)"
+                query += " AND (gi.category LIKE '%bridal%' OR gi.is_bridal_special = 1)"
             elif cat_clean in ("beard", "beard-mens-grooming", "men", "grooming"):
-                query += " AND (category LIKE '%beard%' OR category LIKE '%groom%')"
+                query += " AND (gi.category LIKE '%beard%' OR gi.category LIKE '%groom%')"
             elif cat_clean in ("nails", "nail", "nail-art-extensions"):
-                query += " AND (category LIKE '%nail%')"
+                query += " AND (gi.category LIKE '%nail%')"
             elif cat_clean in ("spa", "body-spa-wellness", "wellness"):
-                query += " AND (category LIKE '%spa%' OR category LIKE '%wellness%')"
+                query += " AND (gi.category LIKE '%spa%' OR gi.category LIKE '%wellness%')"
             else:
-                query += " AND (category = ? OR category LIKE ?)"
+                query += " AND (gi.category = ? OR gi.category LIKE ?)"
                 params.extend([cat_clean, f"%{cat_clean}%"])
 
         if bridal_only:
-            query += " AND is_bridal_special = 1"
+            query += " AND gi.is_bridal_special = 1"
 
-        query += " ORDER BY sort_order ASC, created_at DESC"
+        query += " ORDER BY gi.sort_order ASC, gi.created_at DESC"
         rows = conn.execute(query, params).fetchall()
         return [
             {**dict(r), "is_bridal_special": bool(r["is_bridal_special"])}

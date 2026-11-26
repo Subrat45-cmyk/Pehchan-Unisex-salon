@@ -245,6 +245,9 @@ class GalleryImageResponse(BaseModel):
     title: str
     category: str
     service_id: Optional[str] = None
+    service_name: Optional[str] = None
+    service_slug: Optional[str] = None
+    resolved_service_id: Optional[str] = None
     image_url: str
     thumbnail_url: Optional[str] = None
     caption: Optional[str] = None
