@@ -86,6 +86,11 @@
       <img id="lightboxImg" src="" alt="Portfolio preview" style="max-height: 80vh; max-width: 100%; border-radius: 6px; box-shadow: var(--shadow-card); border: 2px solid var(--gold-border);">
       <h3 id="lightboxTitle" style="color: #fff; margin-top: 15px; font-size: 1.5rem;"></h3>
       <p id="lightboxCaption" style="color: #bbb; font-size: 0.95rem;"></p>
+      <div id="lightboxServiceWrap" style="margin-top: 20px;">
+        <a id="lightboxServiceLink" href="#" class="btn btn-gold btn-lg" style="display: inline-flex; align-items: center; gap: 10px;">
+          <i class="fas fa-sparkles"></i> <span id="lightboxServiceText">View Treatment Details &amp; Book</span> &rarr;
+        </a>
+      </div>
     </div>
   </div>
 
@@ -144,21 +149,57 @@
         return;
       }
 
-      container.innerHTML = items.map(g => `
-        <div class="gallery-item" onclick="openLightbox('${g.image_url}', '${g.title.replace(/'/g, "\\'")}', '${(g.caption || '').replace(/'/g, "\\'")}')">
-          <img src="${g.image_url}" alt="${g.title}" loading="lazy">
-          <div class="gallery-overlay">
-            <h4>${g.title}</h4>
-            <p>${g.category.toUpperCase()} &bull; CLICK TO ENLARGE</p>
+      container.innerHTML = items.map(g => {
+        const targetServiceId = g.service_id || g.resolved_service_id || '';
+        const targetServiceName = g.service_name || 'Treatment';
+        return `
+          <div class="gallery-item" onclick="openServiceOrLightbox(event, '${targetServiceId}', '${g.category}', '${g.image_url}', '${g.title.replace(/'/g, "\\'")}', '${(g.caption || '').replace(/'/g, "\\'")}', '${targetServiceName.replace(/'/g, "\\'")}')" style="cursor: pointer;">
+            <img src="${g.image_url}" alt="${g.title}" loading="lazy">
+            <div class="gallery-overlay">
+              <span style="font-size: 0.72rem; letter-spacing: 1px; color: var(--gold-light); text-transform: uppercase; font-weight: 700; margin-bottom: 5px;">
+                ${(g.category || 'SALON').toUpperCase().replace('_', ' ')}
+              </span>
+              <h4>${g.title}</h4>
+              <p>${g.caption || 'Verified Salon Transformation'}</p>
+              <div style="margin-top: 12px; display: flex; gap: 8px; justify-content: center; align-items: center;">
+                <span class="btn btn-gold btn-sm" style="padding: 6px 14px; font-size: 0.82rem; pointer-events: none;">
+                  <i class="fas fa-sparkles"></i> View ${targetServiceName} &amp; Book
+                </span>
+                <button type="button" class="btn-action" onclick="event.stopPropagation(); openLightbox('${g.image_url}', '${g.title.replace(/'/g, "\\'")}', '${(g.caption || '').replace(/'/g, "\\'")}', '${targetServiceId}', '${targetServiceName.replace(/'/g, "\\'")}')" title="Zoom Photograph" style="background: rgba(0,0,0,0.6); color: #fff; border: 1px solid rgba(255,255,255,0.4); border-radius: 50%; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;">
+                  <i class="fas fa-search-plus"></i>
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
-    function openLightbox(url, title, caption) {
+    function openServiceOrLightbox(e, serviceId, category, url, title, caption, serviceName) {
+      if (serviceId) {
+        window.location.href = `/service-details.html?id=${encodeURIComponent(serviceId)}`;
+      } else if (category) {
+        window.location.href = `/services.html?category=${encodeURIComponent(category)}`;
+      } else {
+        openLightbox(url, title, caption, serviceId, serviceName);
+      }
+    }
+
+    function openLightbox(url, title, caption, serviceId, serviceName) {
       document.getElementById("lightboxImg").src = url;
       document.getElementById("lightboxTitle").textContent = title;
       document.getElementById("lightboxCaption").textContent = caption;
+
+      const linkEl = document.getElementById("lightboxServiceLink");
+      const textEl = document.getElementById("lightboxServiceText");
+      if (serviceId) {
+        linkEl.href = `/service-details.html?id=${encodeURIComponent(serviceId)}`;
+        textEl.textContent = `View ${serviceName} Details & Book Now`;
+        document.getElementById("lightboxServiceWrap").style.display = "block";
+      } else {
+        document.getElementById("lightboxServiceWrap").style.display = "none";
+      }
+
       document.getElementById("galleryLightbox").style.display = "flex";
     }
   </script>

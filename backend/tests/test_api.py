@@ -231,18 +231,23 @@ def test_gallery_service_and_category_filtering():
     created_img = create_resp.json()
     img_id = created_img["id"]
     assert created_img["service_id"] == service_id
+    assert created_img["service_name"] == target_service["name"]
+    assert created_img["resolved_service_id"] == service_id
 
     # Filter gallery by service_id
     gal_by_serv = client.get(f"/api/v1/public/gallery?service_id={service_id}")
     assert gal_by_serv.status_code == 200
     items = gal_by_serv.json()
     assert any(i["id"] == img_id for i in items)
+    matched_item = next(i for i in items if i["id"] == img_id)
+    assert matched_item["service_name"] == target_service["name"]
 
     # Filter gallery by category
     gal_by_cat = client.get("/api/v1/public/gallery?category=hair")
     assert gal_by_cat.status_code == 200
     cat_items = gal_by_cat.json()
     assert any(i["id"] == img_id for i in cat_items)
+    assert all(i["resolved_service_id"] is not None for i in cat_items)
 
     # Delete test photo
     del_resp = client.delete(f"/api/v1/admin/gallery/{img_id}", headers=headers)

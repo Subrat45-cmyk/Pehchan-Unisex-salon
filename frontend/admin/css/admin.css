@@ -853,3 +853,96 @@ body {
     width: 100%;
   }
 }
+
+/* ==============================================================================
+   Change Impact & Live Location Feedback Modal
+   ============================================================================== */
+.impact-locations-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.impact-location-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(212, 175, 55, 0.22);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  transition: all 0.25s ease;
+}
+
+.impact-location-item:hover {
+  background: rgba(212, 175, 55, 0.08);
+  border-color: var(--gold-primary);
+  transform: translateY(-2px);
+}
+
+.impact-icon-box {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--gold-glow);
+  color: var(--gold-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.btn-impact-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--gold-primary);
+  color: #121212;
+  font-weight: 700;
+  font-size: 0.8rem;
+  padding: 6px 14px;
+  border-radius: 4px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.btn-impact-view:hover {
+  background: #fff;
+  color: #000;
+  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.35);
+}
+
+.live-link-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  text-decoration: none;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #bbb;
+  transition: all 0.2s ease;
+}
+
+.live-link-chip:hover {
+  background: rgba(212, 175, 55, 0.15);
+  border-color: var(--gold-primary);
+  color: var(--gold-light);
+}
+
+.live-link-chip.gold {
+  color: var(--gold-light);
+  border-color: rgba(212, 175, 55, 0.3);
+}
+
+.live-link-chip.blue {
+  color: #3498db;
+  border-color: rgba(52, 152, 219, 0.3);
+}
+

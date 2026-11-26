@@ -261,6 +261,37 @@ function showAdminToast(message, type = "info") {
   }, 3500);
 }
 
+// Change Impact & Live Location Feedback Modal
+function showChangeImpactModal({ title, message, locations }) {
+  const titleEl = document.getElementById("impactModalTitle");
+  const msgEl = document.getElementById("impactModalMessage");
+  const listEl = document.getElementById("impactLocationsList");
+  
+  if (titleEl) titleEl.textContent = title || "Changes Published Successfully";
+  if (msgEl) msgEl.textContent = message || "Your updates have been applied in real-time across the client-facing website.";
+  
+  if (listEl) {
+    listEl.innerHTML = (locations || []).map(loc => `
+      <div class="impact-location-item">
+        <div style="display: flex; align-items: center; gap: 12px; flex: 1;">
+          <div class="impact-icon-box">
+            <i class="${loc.icon || 'fas fa-globe'}"></i>
+          </div>
+          <div>
+            <div style="color: #fff; font-weight: 600; font-size: 0.92rem;">${loc.label}</div>
+            <div style="color: #888; font-size: 0.78rem; margin-top: 2px;">${loc.desc}</div>
+          </div>
+        </div>
+        <a href="${loc.url}" target="_blank" class="btn-impact-view">
+          <i class="fas fa-external-link-alt"></i> Preview
+        </a>
+      </div>
+    `).join("");
+  }
+
+  openModal("changeImpactModalOverlay");
+}
+
 // Generic Image Upload Handler (Opens Folder on Desktop or Gallery on Mobile)
 function bindImageUpload({ fileInputId, urlInputId, previewId, previewImgId, previewNameId, clearBtnId }) {
   const fileInput = document.getElementById(fileInputId);
@@ -602,8 +633,43 @@ async function handleSaveService(e) {
   });
 
   if (res.ok) {
+    const servData = await res.json();
     closeModal("serviceModalOverlay");
     loadServices();
+
+    const servId = id || (servData && servData.id);
+    const servName = document.getElementById("servName").value.trim();
+
+    showChangeImpactModal({
+      title: id ? "Service Updated Successfully!" : "New Service Created Successfully!",
+      message: `"${servName}" changes are now live and synchronized across the website.`,
+      locations: [
+        {
+          icon: "fas fa-th-list",
+          label: "Services Menu (/services.html)",
+          url: "/services.html",
+          desc: "Updated pricing, duration, and description in the service grid."
+        },
+        {
+          icon: "fas fa-info-circle",
+          label: `Service Details Page: ${servName}`,
+          url: servId ? `/service-details.html?id=${servId}` : "/services.html",
+          desc: "Live treatment overview, client result photos, and customer feedback."
+        },
+        {
+          icon: "far fa-calendar-check",
+          label: "Appointment Booking (/booking.html)",
+          url: servId ? `/booking.html?service_id=${servId}` : "/booking.html",
+          desc: "Instantly selectable with updated duration and slot availability."
+        },
+        {
+          icon: "fas fa-tags",
+          label: "Pricing Menu (/pricing.html)",
+          url: "/pricing.html",
+          desc: "Rate card and pricing transparency table."
+        }
+      ]
+    });
   } else {
     alert("Error saving service");
   }
@@ -709,6 +775,25 @@ async function handleSaveStaff(e) {
   if (res.ok) {
     closeModal("staffModalOverlay");
     loadStaff();
+    const staffName = document.getElementById("staffName").value.trim();
+    showChangeImpactModal({
+      title: "Specialist Profile Saved!",
+      message: `"${staffName}" profile and appointment scheduler rules have been updated.`,
+      locations: [
+        {
+          icon: "fas fa-user-friends",
+          label: "About Us Team Page (/about.html)",
+          url: "/about.html",
+          desc: "Displays updated stylist photo, bio, years of experience, and star rating."
+        },
+        {
+          icon: "far fa-calendar-alt",
+          label: "Booking Specialist Picker (/booking.html)",
+          url: "/booking.html",
+          desc: "Active in the specialist selection dropdown for client bookings."
+        }
+      ]
+    });
   }
 }
 
@@ -763,6 +848,25 @@ async function handleSaveOffer(e) {
   if (res.ok) {
     closeModal("offerModalOverlay");
     loadOffers();
+    const offerTitle = document.getElementById("offerTitle").value.trim();
+    showChangeImpactModal({
+      title: "Special Package Offer Created!",
+      message: `"${offerTitle}" is now live and bookable on the client-facing website.`,
+      locations: [
+        {
+          icon: "fas fa-gift",
+          label: "Offers & Packages Page (/offers.html)",
+          url: "/offers.html",
+          desc: "Prominently featured with discount pricing and included treatment list."
+        },
+        {
+          icon: "fas fa-home",
+          label: "Homepage Promotions (/)",
+          url: "/",
+          desc: "Showcased in the homepage promotions banner."
+        }
+      ]
+    });
   }
 }
 
@@ -781,18 +885,39 @@ async function loadGallery() {
     const res = await fetch(`${API_BASE}/api/v1/public/gallery`);
     const items = await res.json();
     const tbody = document.getElementById("adminGalleryTableBody");
-    tbody.innerHTML = items.map(g => `
-      <tr>
-        <td><img src="${g.image_url}" style="width:50px; height:50px; object-fit:cover; border-radius:4px;"></td>
-        <td><strong>${g.title}</strong></td>
-        <td style="text-transform:uppercase;">${g.category}</td>
-        <td>${g.is_bridal_special ? '<i class="fas fa-crown text-gold"></i> Bridal' : '—'}</td>
-        <td style="color:#aaa;">${g.caption || '—'}</td>
-        <td>
-          <button class="btn-action" onclick="deleteGallery('${g.id}')" title="Delete" style="color:#e74c3c;"><i class="fas fa-trash-alt"></i></button>
-        </td>
-      </tr>
-    `).join("");
+    tbody.innerHTML = items.map(g => {
+      const targetServiceId = g.service_id || g.resolved_service_id;
+      const targetServiceName = g.service_name || "Related Treatment";
+      return `
+        <tr>
+          <td><img src="${g.image_url}" style="width:50px; height:50px; object-fit:cover; border-radius:4px;"></td>
+          <td><strong>${g.title}</strong></td>
+          <td style="text-transform:uppercase;"><span class="status-badge" style="background:#23201a; color:var(--gold-light); font-size:0.75rem;">${g.category}</span></td>
+          <td>${g.is_bridal_special ? '<i class="fas fa-crown text-gold"></i> Bridal' : '—'}</td>
+          <td style="color:#aaa; max-width:200px; font-size:0.85rem;">${g.caption || '—'}</td>
+          <td>
+            <div style="display: flex; flex-direction: column; gap: 5px;">
+              <a href="/gallery.html" target="_blank" class="live-link-chip gold" title="Open Portfolio Gallery">
+                <i class="fas fa-images"></i> Portfolio (/gallery.html)
+              </a>
+              ${targetServiceId ? `
+                <a href="/service-details.html?id=${encodeURIComponent(targetServiceId)}" target="_blank" class="live-link-chip blue" title="Open Service Details Page">
+                  <i class="fas fa-external-link-alt"></i> ${targetServiceName}
+                </a>
+              ` : ''}
+              ${g.is_bridal_special ? `
+                <a href="/bridal.html" target="_blank" class="live-link-chip" style="color: #e91e63; border-color: rgba(233,30,99,0.3);" title="Open Bridal Lounge">
+                  <i class="fas fa-crown"></i> Bridal Lounge (/bridal.html)
+                </a>
+              ` : ''}
+            </div>
+          </td>
+          <td>
+            <button class="btn-action" onclick="deleteGallery('${g.id}')" title="Delete" style="color:#e74c3c;"><i class="fas fa-trash-alt"></i></button>
+          </td>
+        </tr>
+      `;
+    }).join("");
   } catch (e) {
     console.error(e);
   }
@@ -826,9 +951,47 @@ async function handleSaveGallery(e) {
   });
 
   if (res.ok) {
+    const galData = await res.json();
     closeModal("galleryModalOverlay");
-    showAdminToast("Portfolio photo added successfully!", "success");
     loadGallery();
+
+    const catEl = document.getElementById("galCategory");
+    const catName = catEl.options[catEl.selectedIndex] ? catEl.options[catEl.selectedIndex].text : galData.category;
+    const servId = galData.service_id || galData.resolved_service_id;
+    const servName = galData.service_name || "Related Treatment";
+
+    const locations = [
+      {
+        icon: "fas fa-camera-retro",
+        label: "Portfolio Showcase (/gallery.html)",
+        url: "/gallery.html",
+        desc: `Visible under "${catName}" tab & clicks open ${servName}.`
+      }
+    ];
+
+    if (servId) {
+      locations.push({
+        icon: "fas fa-cut",
+        label: `Service Details Page: ${servName}`,
+        url: `/service-details.html?id=${encodeURIComponent(servId)}`,
+        desc: "Featured under 'Real Client Results & Work Portfolio' on this treatment page."
+      });
+    }
+
+    if (galData.is_bridal_special) {
+      locations.push({
+        icon: "fas fa-crown",
+        label: "Bridal Lounge Page (/bridal.html)",
+        url: "/bridal.html",
+        desc: "Highlighted in the exclusive bridal makeover portfolio."
+      });
+    }
+
+    showChangeImpactModal({
+      title: "Portfolio Photo Published Successfully!",
+      message: `"${galData.title}" has been saved and linked to ${servName}. Clicking this photo on the site will directly open the service details page!`,
+      locations
+    });
   } else {
     showAdminToast("Failed to save portfolio photo.", "error");
   }
@@ -948,7 +1111,26 @@ async function handleSaveSettings(e) {
     body: JSON.stringify(payload)
   });
 
-  if (res.ok) alert("Salon settings saved successfully!");
+  if (res.ok) {
+    showChangeImpactModal({
+      title: "Salon Settings & Business Rules Saved!",
+      message: "Contact information, business hours, and automated messaging rules updated.",
+      locations: [
+        {
+          icon: "fas fa-address-book",
+          label: "Contact Us Page (/contact.html)",
+          url: "/contact.html",
+          desc: "Updated salon phone, WhatsApp number, email, and physical address."
+        },
+        {
+          icon: "fas fa-globe",
+          label: "Header & Footer (All 14 Website Pages)",
+          url: "/",
+          desc: "Helpline, operating hours, and booking CTAs refreshed across the site."
+        }
+      ]
+    });
+  }
 }
 
 // 10. Logs API

@@ -333,6 +333,7 @@
                   <th>Category</th>
                   <th>Bridal Special</th>
                   <th>Caption</th>
+                  <th>Live Site Location(s)</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -797,6 +798,39 @@
           <button type="submit" class="btn-gold">Confirm Reschedule</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Change Impact Notification Modal -->
+  <div class="admin-modal-overlay" id="changeImpactModalOverlay" style="display: none; z-index: 100000;">
+    <div class="admin-modal" style="max-width: 580px;">
+      <div class="modal-header" style="border-bottom: 1px solid rgba(212,175,55,0.25);">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div style="width: 40px; height: 40px; border-radius: 50%; background: rgba(37,211,102,0.15); color: #25d366; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+            <i class="fas fa-check-circle"></i>
+          </div>
+          <div>
+            <h3 id="impactModalTitle" style="color: #fff; margin: 0; font-size: 1.25rem;">Changes Live on Website</h3>
+            <span style="font-size: 0.8rem; color: #888;">Real-time update propagated across client-facing pages</span>
+          </div>
+        </div>
+        <button class="modal-close" onclick="closeModal('changeImpactModalOverlay')">&times;</button>
+      </div>
+      <div class="modal-body" style="padding: 24px;">
+        <p id="impactModalMessage" style="color: #ddd; font-size: 0.95rem; margin-bottom: 20px; line-height: 1.6;"></p>
+        
+        <div style="font-weight: 700; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 1px; color: var(--gold-light); margin-bottom: 12px;">
+          <i class="fas fa-map-marker-alt"></i> Where These Changes Appear on Your Website:
+        </div>
+
+        <div id="impactLocationsList" class="impact-locations-list" style="display: flex; flex-direction: column; gap: 12px;">
+          <!-- Loaded dynamically -->
+        </div>
+      </div>
+      <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 0.8rem; color: #777;">Click any page above to preview live changes</span>
+        <button type="button" class="btn-gold" onclick="closeModal('changeImpactModalOverlay')">Got It, Thanks!</button>
+      </div>
     </div>
   </div>
 
