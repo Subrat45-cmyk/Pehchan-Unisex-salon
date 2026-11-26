@@ -170,3 +170,26 @@ def test_admin_status_update_and_notifications():
     logs = logs_resp.json()
     assert len(logs) > 0
     assert any(log["appointment_id"] == target_app_id for log in logs)
+
+
+def test_admin_image_upload():
+    """Test admin multipart image file upload endpoint."""
+    login_resp = client.post("/api/v1/auth/login", json={"email": "admin@pehchansalon.com", "password": "AdminPehchan@2026"})
+    token = login_resp.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Upload valid image file (minimal PNG header)
+    fake_png = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15c4"
+    files = {"file": ("test_salon_photo.png", fake_png, "image/png")}
+    response = client.post("/api/v1/admin/upload-image", headers=headers, files=files)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "success"
+    assert data["url"].startswith("/assets/images/uploads/")
+    assert data["filename"].endswith(".png")
+
+    # Upload invalid extension
+    bad_files = {"file": ("malicious.exe", b"fake binary content", "application/octet-stream")}
+    bad_resp = client.post("/api/v1/admin/upload-image", headers=headers, files=bad_files)
+    assert bad_resp.status_code == 400
+
