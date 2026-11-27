@@ -73,6 +73,20 @@
           <a href="/booking.html" class="btn btn-gold"><i class="fas fa-calendar-alt"></i> Book Appointment</a>
           <a href="/services.html" class="btn btn-outline-gold"><i class="fas fa-sparkles"></i> Explore Services</a>
         </div>
+        <div style="display: flex; align-items: center; gap: 24px; margin-top: 36px; padding-top: 24px; border-top: 1px solid rgba(255, 255, 255, 0.08); flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div style="color: var(--gold-light);"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+            <span style="font-size: 0.85rem; color: #d0cdc6; font-weight: 600;">4.9 / 5.0 Rating</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; color: #a8a49c; font-size: 0.85rem;">
+            <i class="fas fa-check-circle text-gold"></i>
+            <span>1,200+ Verified Guests</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; color: #a8a49c; font-size: 0.85rem;">
+            <i class="fas fa-shield-alt text-gold"></i>
+            <span>100% Organic &amp; Certified Products</span>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -317,7 +331,10 @@
                   ${s.discount_price ? `<span class="old-price">₹${s.price}</span>` : ''}
                 </div>
               </div>
-              <a href="/booking.html?service_id=${s.id}" class="btn btn-gold btn-sm"><i class="far fa-calendar-check"></i> Book Slot</a>
+              <div class="service-actions">
+                <a href="/service-details.html?id=${s.id}" class="btn btn-outline-gold btn-sm" style="flex: 1;"><i class="fas fa-info-circle"></i> Details</a>
+                <a href="/booking.html?service_id=${s.id}" class="btn btn-gold btn-sm" style="flex: 1;"><i class="far fa-calendar-check"></i> Book</a>
+              </div>
             </div>
           </div>
         `).join("");
