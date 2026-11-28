@@ -105,24 +105,27 @@
         <div class="stats-grid">
           <div class="stat-card">
             <div class="stat-info">
-              <span>Today's Bookings</span>
-              <h2 id="kpiTodayAppointments">0</h2>
+              <span>Total Bookings</span>
+              <h2 id="kpiTotalAppointments">0</h2>
+              <small id="kpiBookingsSub" style="color: #999; font-size: 0.78rem; margin-top: 5px; display: block;">Today: <span id="kpiTodayAppointments" style="color:#fff; font-weight:600;">0</span></small>
             </div>
-            <div class="stat-icon"><i class="far fa-calendar"></i></div>
+            <div class="stat-icon"><i class="far fa-calendar-check"></i></div>
           </div>
 
           <div class="stat-card">
             <div class="stat-info">
-              <span>Pending Confirm</span>
-              <h2 id="kpiPendingAppointments" style="color: #f39c12;">0</h2>
+              <span>Completed Services</span>
+              <h2 id="kpiCompletedAppointments" style="color: #27ae60;">0</h2>
+              <small id="kpiServicesSub" style="color: #999; font-size: 0.78rem; margin-top: 5px; display: block;">Active / Confirmed: <span id="kpiPendingAppointments" style="color:#f39c12; font-weight:600;">0</span></small>
             </div>
-            <div class="stat-icon"><i class="fas fa-clock"></i></div>
+            <div class="stat-icon"><i class="fas fa-check-double"></i></div>
           </div>
 
           <div class="stat-card">
             <div class="stat-info">
-              <span>Today's Revenue</span>
-              <h2 id="kpiTodayRevenue" style="color: var(--gold-primary);">₹0</h2>
+              <span>Salon Revenue</span>
+              <h2 id="kpiTotalRevenue" style="color: var(--gold-primary);">₹0</h2>
+              <small id="kpiRevenueSub" style="color: #999; font-size: 0.78rem; margin-top: 5px; display: block;">Today's Rev: <span id="kpiTodayRevenue" style="color:var(--gold-light); font-weight:600;">₹0</span></small>
             </div>
             <div class="stat-icon"><i class="fas fa-rupee-sign"></i></div>
           </div>
@@ -131,6 +134,7 @@
             <div class="stat-info">
               <span>Total Customers</span>
               <h2 id="kpiTotalCustomers">0</h2>
+              <small id="kpiCustomersSub" style="color: #999; font-size: 0.78rem; margin-top: 5px; display: block;">Registered Clients &bull; CRM</small>
             </div>
             <div class="stat-icon"><i class="fas fa-user-friends"></i></div>
           </div>

@@ -486,23 +486,20 @@
       const ownerPhone = "919547422388";
 
       const ticketText = booking.whatsapp_ticket_text || (
-        `🎫 *OFFICIAL SALON E-TICKET & PASS* 🎫\n` +
-        `✨ *PEHCHAN UNISEX SALON & SPA* ✨\n\n` +
-        `Hello ${booking.customer_name},\n` +
-        `Your salon appointment is confirmed!\n\n` +
-        `🔖 *Reference:* #${booking.booking_reference}\n` +
-        `📋 *Service:* ${booking.service_name}\n` +
-        `📅 *Date:* ${booking.appointment_date}\n` +
-        `⏰ *Time:* ${booking.start_time} - ${booking.end_time}\n` +
-        `👤 *Stylist:* ${booking.staff_name || 'Senior Specialist'}\n` +
-        `💰 *Payable:* ₹${booking.total_price}\n\n` +
-        `📍 *Address:* Shop 104-106 Luxury Promenade, High Street\n` +
-        `📞 *Help:* +91 9547422388`
+        `✨ *Appointment Confirmed - Pehchan Unisex Salon* ✨\n\n` +
+        `Hello ${booking.customer_name},\n\n` +
+        `Your *${booking.service_name}* service is booked at *${booking.start_time} - ${booking.end_time}* on *${booking.appointment_date}*.\n\n` +
+        `🎫 *Booking Reference:* #${booking.booking_reference}\n` +
+        `👤 *Stylist:* ${booking.staff_name || 'Senior Specialist Assigned'}\n` +
+        `💰 *Total Amount:* ₹${booking.total_price}\n` +
+        `📍 *Location:* Shop 104-106 Luxury Promenade, High Street\n` +
+        `📞 *Assistance:* +91 9547422388 / +91 98765 43210\n\n` +
+        `✨ *Thank you for choosing Pehchan Unisex Salon! We look forward to serving you.* ✨`
       );
 
       const custWaUrl = booking.whatsapp_customer_url || `https://wa.me/${fullCustPhone}?text=${encodeURIComponent(ticketText)}`;
       const ownerWaAlert = booking.whatsapp_owner_url || `https://wa.me/${ownerPhone}?text=${encodeURIComponent(
-        `🔔 *New Salon Booking*\nService: ${booking.service_name}\nTime: ${booking.start_time} - ${booking.end_time}\nDate: ${booking.appointment_date}\nGuest: ${booking.customer_name} (${booking.customer_phone})\nRef: #${booking.booking_reference}`
+        `🔔 *NEW BOOKING ALERT - PEHCHAN SALON* 🔔\n\nSomeone booked this *${booking.service_name}* service at *${booking.start_time} - ${booking.end_time}* on *${booking.appointment_date}*.\n\n👤 *Customer:* ${booking.customer_name} (${booking.customer_phone})\n💰 *Amount:* ₹${booking.total_price}\n🎫 *Ref:* #${booking.booking_reference}\n\n👉 Open Admin: http://localhost:8000/admin/`
       )}`;
 
       body.innerHTML = `

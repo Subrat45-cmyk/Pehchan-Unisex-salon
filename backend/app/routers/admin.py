@@ -49,18 +49,31 @@ def get_dashboard_summary(admin: dict = Depends(get_current_admin)):
         today_str = date.today().isoformat()
 
         total_app = conn.execute("SELECT COUNT(*) FROM appointments").fetchone()[0]
-        today_app = conn.execute("SELECT COUNT(*) FROM appointments WHERE appointment_date = ?", (today_str,)).fetchone()[0]
+        today_app = conn.execute(
+            """
+            SELECT COUNT(*) FROM appointments 
+            WHERE appointment_date = ? 
+               OR date(created_at) = ? 
+               OR (status = 'completed' AND date(updated_at) = ?)
+            """,
+            (today_str, today_str, today_str)
+        ).fetchone()[0]
         pending_app = conn.execute("SELECT COUNT(*) FROM appointments WHERE status = 'pending'").fetchone()[0]
         confirmed_app = conn.execute("SELECT COUNT(*) FROM appointments WHERE status = 'confirmed'").fetchone()[0]
         completed_app = conn.execute("SELECT COUNT(*) FROM appointments WHERE status = 'completed'").fetchone()[0]
 
         total_cust = conn.execute("SELECT COUNT(*) FROM customers").fetchone()[0]
 
-        # Revenue
-        rev_row = conn.execute("SELECT COALESCE(SUM(total_price), 0) FROM appointments WHERE status IN ('confirmed', 'completed')").fetchone()[0]
-        today_rev_row = conn.execute(
-            "SELECT COALESCE(SUM(total_price), 0) FROM appointments WHERE appointment_date = ? AND status IN ('confirmed', 'completed')",
-            (today_str,)
+        # Revenue Breakdown
+        total_rev = conn.execute("SELECT COALESCE(SUM(total_price), 0) FROM appointments WHERE status IN ('confirmed', 'completed')").fetchone()[0]
+        completed_rev = conn.execute("SELECT COALESCE(SUM(total_price), 0) FROM appointments WHERE status = 'completed'").fetchone()[0]
+        today_rev = conn.execute(
+            """
+            SELECT COALESCE(SUM(total_price), 0) FROM appointments 
+            WHERE status IN ('confirmed', 'completed')
+              AND (appointment_date = ? OR date(created_at) = ? OR (status = 'completed' AND date(updated_at) = ?))
+            """,
+            (today_str, today_str, today_str)
         ).fetchone()[0]
 
         active_serv = conn.execute("SELECT COUNT(*) FROM services WHERE is_active = 1").fetchone()[0]
@@ -90,8 +103,9 @@ def get_dashboard_summary(admin: dict = Depends(get_current_admin)):
             "confirmed_appointments": confirmed_app,
             "completed_appointments": completed_app,
             "total_customers": total_cust,
-            "total_revenue": rev_row,
-            "today_revenue": today_rev_row,
+            "total_revenue": total_rev,
+            "completed_revenue": completed_rev,
+            "today_revenue": today_rev,
             "active_services_count": active_serv,
             "active_staff_count": active_stf,
             "recent_bookings": [dict(r) for r in recent_rows]
@@ -174,16 +188,17 @@ def update_appointment_status(
 
         old_status = app["status"]
         new_status = update.status
+        new_payment = "paid" if new_status == "completed" else app["payment_status"]
 
         conn.execute(
             """
             UPDATE appointments
-            SET status = ?, admin_notes = COALESCE(?, admin_notes),
+            SET status = ?, payment_status = ?, admin_notes = COALESCE(?, admin_notes),
                 cancelled_reason = COALESCE(?, cancelled_reason),
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = ?
             """,
-            (new_status, update.admin_notes, update.cancelled_reason, app_id)
+            (new_status, new_payment, update.admin_notes, update.cancelled_reason, app_id)
         )
         conn.commit()
 

@@ -311,6 +311,7 @@ class AdminSummaryResponse(BaseModel):
     total_customers: int
     total_revenue: int
     today_revenue: int
+    completed_revenue: Optional[int] = 0
     active_services_count: int
     active_staff_count: int
     recent_bookings: List[AppointmentResponse]

@@ -383,10 +383,28 @@ async function loadSummary() {
     if (!res.ok) return;
     const s = await res.json();
 
-    document.getElementById("kpiTodayAppointments").textContent = s.today_appointments;
-    document.getElementById("kpiPendingAppointments").textContent = s.pending_appointments;
-    document.getElementById("kpiTodayRevenue").textContent = "₹" + s.today_revenue.toLocaleString("en-IN");
-    document.getElementById("kpiTotalCustomers").textContent = s.total_customers;
+    // Update KPI metrics
+    if (document.getElementById("kpiTotalAppointments")) {
+      document.getElementById("kpiTotalAppointments").textContent = s.total_appointments;
+    }
+    if (document.getElementById("kpiTodayAppointments")) {
+      document.getElementById("kpiTodayAppointments").textContent = s.today_appointments;
+    }
+    if (document.getElementById("kpiCompletedAppointments")) {
+      document.getElementById("kpiCompletedAppointments").textContent = s.completed_appointments;
+    }
+    if (document.getElementById("kpiPendingAppointments")) {
+      document.getElementById("kpiPendingAppointments").textContent = s.confirmed_appointments + (s.pending_appointments ? ` (${s.pending_appointments} pending)` : "");
+    }
+    if (document.getElementById("kpiTotalRevenue")) {
+      document.getElementById("kpiTotalRevenue").textContent = "₹" + (s.total_revenue || 0).toLocaleString("en-IN");
+    }
+    if (document.getElementById("kpiTodayRevenue")) {
+      document.getElementById("kpiTodayRevenue").textContent = "₹" + (s.today_revenue || 0).toLocaleString("en-IN");
+    }
+    if (document.getElementById("kpiTotalCustomers")) {
+      document.getElementById("kpiTotalCustomers").textContent = s.total_customers;
+    }
 
     const tbody = document.getElementById("overviewRecentTableBody");
     tbody.innerHTML = s.recent_bookings.map(r => `
@@ -489,7 +507,9 @@ async function updateAppointmentStatus(appId, status) {
       body: JSON.stringify({ status })
     });
     if (res.ok) {
-      loadAppointments();
+      await loadAppointments();
+      await loadSummary();
+      showAdminToast(`Appointment marked as ${status.toUpperCase()}! Revenue & stats updated.`, "success");
     } else {
       const err = await res.json();
       alert("Failed: " + (err.detail || "Error"));
@@ -506,7 +526,11 @@ async function deleteAppointment(appId) {
       method: "DELETE",
       headers: { "Authorization": `Bearer ${authToken}` }
     });
-    if (res.ok) loadAppointments();
+    if (res.ok) {
+      await loadAppointments();
+      await loadSummary();
+      showAdminToast("Appointment removed from schedule.", "info");
+    }
   } catch (e) {
     console.error(e);
   }

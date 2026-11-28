@@ -166,6 +166,14 @@ def test_admin_status_update_and_notifications():
     )
     assert patch_resp.status_code == 200
     assert patch_resp.json()["status"] == "completed"
+    assert patch_resp.json()["payment_status"] == "paid"
+
+    # Check updated summary has completed revenue
+    summary_resp = client.get("/api/v1/admin/summary", headers=headers)
+    assert summary_resp.status_code == 200
+    summary = summary_resp.json()
+    assert summary["completed_revenue"] > 0
+    assert summary["completed_appointments"] > 0
 
     # Check notification logs
     logs_resp = client.get("/api/v1/admin/notification-logs", headers=headers)
@@ -282,7 +290,8 @@ def test_whatsapp_ticket_and_owner_alert_dispatch():
 
     # 2. Check ticket fields returned in response
     assert app_data["whatsapp_ticket_text"] is not None
-    assert "OFFICIAL SALON E-TICKET" in app_data["whatsapp_ticket_text"]
+    assert "service is booked at" in app_data["whatsapp_ticket_text"]
+    assert "Thank you" in app_data["whatsapp_ticket_text"]
     assert app_data["whatsapp_customer_url"] is not None
     assert "wa.me" in app_data["whatsapp_customer_url"]
     assert app_data["whatsapp_owner_url"] is not None
