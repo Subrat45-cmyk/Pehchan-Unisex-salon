@@ -254,3 +254,65 @@ def test_gallery_service_and_category_filtering():
     assert del_resp.status_code == 204
 
 
+def test_whatsapp_ticket_and_owner_alert_dispatch():
+    """Verify that booking creation dispatches WhatsApp ticket to customer and alert to salon owner (9547422388)."""
+    import random
+    import uuid
+
+    serv_resp = client.get("/api/v1/services")
+    service = serv_resp.json()[0]
+    serv_id = service["id"]
+
+    cust_phone = f"+9198{uuid.uuid4().int % 100000000:08d}"
+    booking_payload = {
+        "service_id": serv_id,
+        "appointment_date": f"2029-0{random.randint(1,9)}-{random.randint(10,28)}",
+        "start_time": "14:30",
+        "customer_name": "Rohan Verma",
+        "customer_email": "rohan.verma@example.com",
+        "customer_phone": cust_phone,
+        "customer_notes": "VIP appointment, test dispatch"
+    }
+
+    # 1. Create booking
+    book_resp = client.post("/api/v1/bookings", json=booking_payload)
+    assert book_resp.status_code == 201
+    app_data = book_resp.json()
+    app_id = app_data["id"]
+
+    # 2. Check ticket fields returned in response
+    assert app_data["whatsapp_ticket_text"] is not None
+    assert "OFFICIAL SALON E-TICKET" in app_data["whatsapp_ticket_text"]
+    assert app_data["whatsapp_customer_url"] is not None
+    assert "wa.me" in app_data["whatsapp_customer_url"]
+    assert app_data["whatsapp_owner_url"] is not None
+    assert "9547422388" in app_data["whatsapp_owner_url"]
+    assert app_data["owner_phone"] == "9547422388"
+
+    # 3. Verify notification logs in admin audit trail
+    login_resp = client.post("/api/v1/auth/login", json={"email": "admin@pehchansalon.com", "password": "AdminPehchan@2026"})
+    headers = {"Authorization": f"Bearer {login_resp.json()['access_token']}"}
+
+    logs_resp = client.get("/api/v1/admin/notification-logs", headers=headers)
+    assert logs_resp.status_code == 200
+    logs = logs_resp.json()
+
+    # Find logs associated with this appointment
+    app_logs = [log for log in logs if log.get("appointment_id") == app_id]
+    recipients = [log.get("recipient") for log in app_logs]
+
+    # Customer WhatsApp and Owner WhatsApp (9547422388) must both be logged
+    assert any("9547422388" in str(r) for r in recipients), f"Owner phone 9547422388 not found in notification logs: {recipients}"
+    assert any(cust_phone.replace("+", "") in str(r).replace("+", "") for r in recipients), f"Customer phone {cust_phone} not in logs: {recipients}"
+
+    # 4. Verify that appointment shows up on the Admin appointments endpoint
+    admin_apps_resp = client.get("/api/v1/admin/appointments", headers=headers)
+    assert admin_apps_resp.status_code == 200
+    admin_apps = admin_apps_resp.json()
+    assert any(a["id"] == app_id for a in admin_apps)
+    matched_app = next(a for a in admin_apps if a["id"] == app_id)
+    assert matched_app["customer_name"] == "Rohan Verma"
+    assert matched_app["start_time"] == "14:30"
+
+
+

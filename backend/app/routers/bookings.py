@@ -3,7 +3,9 @@ Pehchan Unisex Salon & Beauty Parlour - Appointment Booking Router
 Handles slot inquiries, booking workflow, conflict prevention, and notifications.
 """
 
+import os
 import random
+import urllib.parse
 import uuid
 from datetime import datetime
 from typing import Optional
@@ -20,7 +22,12 @@ from backend.app.services.calendar import (
     time_to_minutes,
     minutes_to_time,
 )
-from backend.app.services.notification import dispatch_booking_confirmation
+from backend.app.services.notification import (
+    dispatch_booking_confirmation,
+    build_customer_whatsapp_ticket,
+    build_owner_whatsapp_alert,
+    DEFAULT_OWNER_WHATSAPP,
+)
 
 router = APIRouter(prefix="/api/v1/bookings", tags=["Bookings & Appointments"])
 
@@ -204,7 +211,25 @@ def create_booking(booking: BookingCreateRequest):
             "created_at": datetime.now().isoformat()
         }
 
-        # 9. Trigger Automated Confirmation Dispatch
+        # 9. Format WhatsApp Ticket & Owner Notification URLs
+        ticket_text = build_customer_whatsapp_ticket(appointment_data)
+        owner_alert_text = build_owner_whatsapp_alert(appointment_data)
+        owner_phone = os.getenv("OWNER_WHATSAPP_NUMBER", DEFAULT_OWNER_WHATSAPP)
+
+        clean_cust_digits = "".join(c for c in clean_phone if c.isdigit())
+        if len(clean_cust_digits) == 10:
+            clean_cust_digits = "91" + clean_cust_digits
+
+        clean_owner_digits = "".join(c for c in owner_phone if c.isdigit())
+        if len(clean_owner_digits) == 10:
+            clean_owner_digits = "91" + clean_owner_digits
+
+        appointment_data["whatsapp_ticket_text"] = ticket_text
+        appointment_data["whatsapp_customer_url"] = f"https://wa.me/{clean_cust_digits}?text={urllib.parse.quote(ticket_text)}"
+        appointment_data["whatsapp_owner_url"] = f"https://wa.me/{clean_owner_digits}?text={urllib.parse.quote(owner_alert_text)}"
+        appointment_data["owner_phone"] = owner_phone
+
+        # 10. Trigger Automated Confirmation Dispatch
         try:
             dispatch_booking_confirmation(appointment_data)
         except Exception as e:
@@ -240,6 +265,15 @@ def track_booking(reference: str):
         if not row:
             raise HTTPException(status_code=404, detail="Appointment reference not found")
 
-        return dict(row)
+        app_dict = dict(row)
+        ticket_text = build_customer_whatsapp_ticket(app_dict)
+        clean_cust = "".join(c for c in (app_dict.get("customer_phone") or "") if c.isdigit())
+        if len(clean_cust) == 10:
+            clean_cust = "91" + clean_cust
+
+        app_dict["whatsapp_ticket_text"] = ticket_text
+        app_dict["whatsapp_customer_url"] = f"https://wa.me/{clean_cust}?text={urllib.parse.quote(ticket_text)}"
+        app_dict["owner_phone"] = os.getenv("OWNER_WHATSAPP_NUMBER", DEFAULT_OWNER_WHATSAPP)
+        return app_dict
     finally:
         conn.close()

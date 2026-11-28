@@ -207,21 +207,14 @@
       </div>
 
       <!-- Confirmation Modal Result -->
-      <div id="confirmationModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 99999; align-items: center; justify-content: center; padding: 16px;">
-        <div style="background: #fff; max-width: 580px; width: 100%; max-height: 92vh; overflow-y: auto; border-radius: var(--radius-md); border: 2px solid var(--gold-primary); box-shadow: var(--shadow-card); animation: fadeIn 0.4s ease;">
-          <div style="background: #121212; padding: 24px 20px; text-align: center; border-bottom: 3px solid var(--gold-primary);">
-            <div style="width: 50px; height: 50px; border-radius: 50%; background: rgba(212,175,55,0.2); border: 2px solid var(--gold-primary); display: inline-flex; align-items: center; justify-content: center; color: var(--gold-primary); font-size: 1.5rem; margin-bottom: 10px;">
-              <i class="fas fa-check"></i>
-            </div>
-            <h2 style="color: #fff; margin: 0; font-size: 1.6rem;">Booking Confirmed!</h2>
-            <p style="color: var(--gold-light); margin: 4px 0 0; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 2px;">Pehchan Unisex Salon</p>
-          </div>
-          <div style="padding: 20px;" id="confirmationModalBody">
+      <div id="confirmationModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88); backdrop-filter: blur(8px); z-index: 99999; align-items: center; justify-content: center; padding: 16px;">
+        <div style="background: transparent; max-width: 560px; width: 100%; max-height: 94vh; overflow-y: auto; border-radius: var(--radius-md); animation: fadeIn 0.4s ease;">
+          <div id="confirmationModalBody">
             <!-- Populated dynamically -->
           </div>
-          <div style="background: #f8f6f2; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #e5ded5; flex-wrap: wrap; gap: 10px;">
+          <div style="background: #111111; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; border-radius: 0 0 var(--radius-md) var(--radius-md); border: 1px solid rgba(197,160,89,0.3); border-top: 1px solid rgba(255,255,255,0.08); flex-wrap: wrap; gap: 10px;">
             <a href="/" class="btn btn-dark btn-sm" style="flex: 1; min-width: 130px;"><i class="fas fa-home"></i> Back to Home</a>
-            <button onclick="window.print()" class="btn btn-outline-gold btn-sm" style="flex: 1; min-width: 130px;"><i class="fas fa-print"></i> Print Slip</button>
+            <button onclick="window.print()" class="btn btn-outline-gold btn-sm" style="flex: 1; min-width: 130px;"><i class="fas fa-print"></i> Print Slip / PDF</button>
           </div>
         </div>
       </div>
@@ -488,29 +481,102 @@
       const modal = document.getElementById("confirmationModal");
       const body = document.getElementById("confirmationModalBody");
 
+      const cleanPhone = (booking.customer_phone || "").replace(/[^0-9]/g, "");
+      const fullCustPhone = cleanPhone.length === 10 ? "91" + cleanPhone : cleanPhone;
+      const ownerPhone = "919547422388";
+
+      const ticketText = booking.whatsapp_ticket_text || (
+        `🎫 *OFFICIAL SALON E-TICKET & PASS* 🎫\n` +
+        `✨ *PEHCHAN UNISEX SALON & SPA* ✨\n\n` +
+        `Hello ${booking.customer_name},\n` +
+        `Your salon appointment is confirmed!\n\n` +
+        `🔖 *Reference:* #${booking.booking_reference}\n` +
+        `📋 *Service:* ${booking.service_name}\n` +
+        `📅 *Date:* ${booking.appointment_date}\n` +
+        `⏰ *Time:* ${booking.start_time} - ${booking.end_time}\n` +
+        `👤 *Stylist:* ${booking.staff_name || 'Senior Specialist'}\n` +
+        `💰 *Payable:* ₹${booking.total_price}\n\n` +
+        `📍 *Address:* Shop 104-106 Luxury Promenade, High Street\n` +
+        `📞 *Help:* +91 9547422388`
+      );
+
+      const custWaUrl = booking.whatsapp_customer_url || `https://wa.me/${fullCustPhone}?text=${encodeURIComponent(ticketText)}`;
+      const ownerWaAlert = booking.whatsapp_owner_url || `https://wa.me/${ownerPhone}?text=${encodeURIComponent(
+        `🔔 *New Salon Booking*\nService: ${booking.service_name}\nTime: ${booking.start_time} - ${booking.end_time}\nDate: ${booking.appointment_date}\nGuest: ${booking.customer_name} (${booking.customer_phone})\nRef: #${booking.booking_reference}`
+      )}`;
+
       body.innerHTML = `
-        <div style="text-align: center; margin-bottom: 20px;">
-          <div style="font-size: 0.85rem; text-transform: uppercase; color: #888;">Booking Reference Code</div>
-          <div style="font-size: 1.8rem; font-weight: 700; color: var(--gold-hover); font-family: var(--font-serif); letter-spacing: 2px;">
-            ${booking.booking_reference}
+        <div class="ticket-wrapper">
+          <div class="ticket-header">
+            <span class="ticket-badge"><i class="fas fa-crown"></i> Official Salon Pass</span>
+            <h2 class="ticket-title">PEHCHAN SALON &amp; SPA</h2>
+            <p class="ticket-subtitle">Luxury Grooming &amp; Bridal Lounge</p>
           </div>
-          <span style="display: inline-block; padding: 4px 12px; border-radius: 50px; font-size: 0.75rem; text-transform: uppercase; font-weight: 700; background: ${booking.status === 'confirmed' ? '#e8f8f0; color: #27ae60;' : '#fef5e7; color: #f39c12;'} margin-top: 6px;">
-            ${booking.status.toUpperCase()}
-          </span>
-        </div>
 
-        <div style="background: #faf8f5; border: 1px solid #ebd9b8; border-radius: 6px; padding: 18px; margin-bottom: 20px; font-size: 0.92rem; line-height: 1.8;">
-          <div><strong>Guest Name:</strong> ${booking.customer_name}</div>
-          <div><strong>Phone:</strong> ${booking.customer_phone}</div>
-          <div><strong>Service:</strong> ${booking.service_name}</div>
-          <div><strong>Date &amp; Time:</strong> ${booking.appointment_date} at ${booking.start_time} - ${booking.end_time}</div>
-          <div><strong>Stylist:</strong> ${booking.staff_name || 'Senior Specialist Assigned'}</div>
-          <div><strong>Total Payable at Salon:</strong> ₹${booking.total_price}</div>
-        </div>
+          <div class="ticket-alert-strip">
+            <div class="ticket-alert-item">
+              <i class="fab fa-whatsapp" style="color: #25d366; font-size: 1.15rem;"></i>
+              <span><strong>E-Ticket Dispatched to Customer:</strong> ${booking.customer_phone}</span>
+            </div>
+            <div class="ticket-alert-item">
+              <i class="fas fa-bell" style="color: var(--gold-light); font-size: 0.95rem;"></i>
+              <span><strong>Owner Alert Sent:</strong> +91 9547422388 (Instant SMS/WA)</span>
+            </div>
+          </div>
 
-        <p style="font-size: 0.88rem; color: #666; text-align: center; margin: 0;">
-          <i class="fab fa-whatsapp text-gold"></i> A formal confirmation message has been logged for your WhatsApp number. Please arrive 10 minutes prior.
-        </p>
+          <div class="ticket-body">
+            <div class="ticket-ref-box">
+              <div class="ticket-ref-label">Booking Reference Code</div>
+              <div class="ticket-ref-code">#${booking.booking_reference}</div>
+              <span style="display: inline-block; padding: 4px 12px; border-radius: 50px; font-size: 0.72rem; text-transform: uppercase; font-weight: 700; background: #e8f8f0; color: #27ae60; margin-top: 6px;">
+                <i class="fas fa-check-circle"></i> ${booking.status.toUpperCase()}
+              </span>
+            </div>
+
+            <div class="ticket-grid">
+              <div class="ticket-field">
+                <div class="ticket-field-label"><i class="fas fa-cut text-gold"></i> Service / Treatment</div>
+                <div class="ticket-field-val">${booking.service_name}</div>
+              </div>
+              <div class="ticket-field">
+                <div class="ticket-field-label"><i class="far fa-clock text-gold"></i> Appointment Timing</div>
+                <div class="ticket-field-val" style="color: var(--gold-hover);">${booking.appointment_date} <br><span style="font-weight:700;">${booking.start_time} - ${booking.end_time}</span></div>
+              </div>
+              <div class="ticket-field">
+                <div class="ticket-field-label"><i class="fas fa-user-tie text-gold"></i> Specialist</div>
+                <div class="ticket-field-val">${booking.staff_name || 'Senior Specialist Assigned'}</div>
+              </div>
+              <div class="ticket-field">
+                <div class="ticket-field-label"><i class="fas fa-rupee-sign text-gold"></i> Total Amount</div>
+                <div class="ticket-field-val" style="font-size: 1.15rem; color: #111;">₹${booking.total_price} <small style="font-size: 0.72rem; font-weight: 400; color: #777;">(Pay at salon)</small></div>
+              </div>
+              <div class="ticket-field">
+                <div class="ticket-field-label"><i class="far fa-user text-gold"></i> Guest Name</div>
+                <div class="ticket-field-val">${booking.customer_name}</div>
+              </div>
+              <div class="ticket-field">
+                <div class="ticket-field-label"><i class="fas fa-map-marker-alt text-gold"></i> Salon Location</div>
+                <div class="ticket-field-val" style="font-size: 0.85rem;">
+                  Shop 104-106 Luxury Promenade <br>
+                  <a href="https://maps.google.com/?q=Pehchan+Unisex+Salon" target="_blank" style="color: var(--gold-primary); text-decoration: underline; font-size: 0.8rem;"><i class="fas fa-directions"></i> Open Google Maps</a>
+                </div>
+              </div>
+            </div>
+
+            <div class="ticket-divider">
+              <div class="ticket-divider-line"></div>
+            </div>
+
+            <div class="ticket-actions-bar">
+              <a href="${custWaUrl}" target="_blank" class="btn-whatsapp-ticket">
+                <i class="fab fa-whatsapp" style="font-size: 1.35rem;"></i> Open &amp; Save Ticket on WhatsApp
+              </a>
+              <a href="${ownerWaAlert}" target="_blank" class="btn btn-outline-gold btn-sm" style="width: 100%; justify-content: center;">
+                <i class="fas fa-comment-dots"></i> Message Salon Concierge (+91 9547422388)
+              </a>
+            </div>
+          </div>
+        </div>
       `;
 
       modal.style.display = "flex";

@@ -156,6 +156,10 @@ class AppointmentResponse(BaseModel):
     customer_notes: Optional[str] = None
     admin_notes: Optional[str] = None
     created_at: str
+    whatsapp_ticket_text: Optional[str] = None
+    whatsapp_customer_url: Optional[str] = None
+    whatsapp_owner_url: Optional[str] = None
+    owner_phone: Optional[str] = None
 
 
 class AppointmentStatusUpdate(BaseModel):

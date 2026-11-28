@@ -234,6 +234,17 @@ function initEventListeners() {
     previewNameId: "galPreviewName",
     clearBtnId: "galClearBtn"
   });
+
+  // Real-time live synchronization for new appointments (every 20s)
+  setInterval(() => {
+    if (authToken) {
+      const activePanel = document.querySelector(".tab-panel.active");
+      if (activePanel) {
+        if (activePanel.id === "panel-overview") loadSummary();
+        else if (activePanel.id === "panel-appointments") loadAppointments();
+      }
+    }
+  }, 20000);
 }
 
 // Admin Toast Helper
@@ -381,9 +392,14 @@ async function loadSummary() {
     tbody.innerHTML = s.recent_bookings.map(r => `
       <tr>
         <td><strong style="color:var(--gold-primary);">#${r.booking_reference}</strong></td>
-        <td>${r.customer_name}<br><small style="color:#888;">${r.customer_phone}</small></td>
+        <td>
+          <strong>${r.customer_name}</strong><br>
+          <a href="https://wa.me/${(r.customer_phone || '').replace(/[^0-9]/g, '')}" target="_blank" style="color:#25d366; font-size:0.8rem;">
+            <i class="fab fa-whatsapp"></i> ${r.customer_phone}
+          </a>
+        </td>
         <td>${r.service_name}</td>
-        <td>${r.appointment_date} @ ${r.start_time}</td>
+        <td>${r.appointment_date}<br><span style="color:var(--gold-primary); font-weight:600;">${r.start_time}${r.end_time ? ' - ' + r.end_time : ''}</span></td>
         <td>${r.staff_name || 'Senior Stylist'}</td>
         <td>₹${r.total_price}</td>
         <td><span class="status-badge status-${r.status}">${r.status}</span></td>
