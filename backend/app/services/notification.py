@@ -267,7 +267,7 @@ def dispatch_status_change(app: Dict[str, Any], new_status: str, reason: Optiona
         f"✨ *Pehchan Unisex Salon Update* ✨\n\n"
         f"Hello {cust_name},\n"
         f"{status_messages.get(new_status, f'Status updated to: {new_status}')}\n\n"
-        f"For any queries, contact us at +91 98765 43210."
+        f"For any queries, contact us at +91 95474 22388."
     )
 
     if app.get("customer_phone"):

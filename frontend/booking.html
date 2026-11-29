@@ -14,7 +14,7 @@
   <div class="top-bar">
     <div class="container top-bar-inner">
       <div class="top-bar-contact">
-        <a href="tel:+919876543210"><i class="fas fa-phone-alt text-gold"></i> +91 98765 43210</a>
+        <a href="tel:+919547422388"><i class="fas fa-phone-alt text-gold"></i> +91 95474 22388</a>
         <a href="mailto:hello@pehchansalon.com"><i class="fas fa-envelope text-gold"></i> hello@pehchansalon.com</a>
       </div>
       <div class="top-bar-hours">
@@ -182,7 +182,7 @@
                 </div>
                 <div class="form-group">
                   <label class="form-label">WhatsApp Mobile Number *</label>
-                  <input type="tel" id="custPhoneInput" class="form-control" required placeholder="e.g. +91 98765 43210">
+                  <input type="tel" id="custPhoneInput" class="form-control" required placeholder="e.g. +91 95474 22388">
                 </div>
               </div>
 
@@ -481,26 +481,34 @@
       const modal = document.getElementById("confirmationModal");
       const body = document.getElementById("confirmationModalBody");
 
-      const cleanPhone = (booking.customer_phone || "").replace(/[^0-9]/g, "");
-      const fullCustPhone = cleanPhone.length === 10 ? "91" + cleanPhone : cleanPhone;
-      const ownerPhone = "919547422388";
-
+      const duration = booking.duration_minutes || 45;
+      const timingDisplay = `${booking.start_time} - ${booking.end_time}`;
       const ticketText = booking.whatsapp_ticket_text || (
-        `✨ *Appointment Confirmed - Pehchan Unisex Salon* ✨\n\n` +
-        `Hello ${booking.customer_name},\n\n` +
-        `Your *${booking.service_name}* service is booked at *${booking.start_time} - ${booking.end_time}* on *${booking.appointment_date}*.\n\n` +
-        `🎫 *Booking Reference:* #${booking.booking_reference}\n` +
-        `👤 *Stylist:* ${booking.staff_name || 'Senior Specialist Assigned'}\n` +
-        `💰 *Total Amount:* ₹${booking.total_price}\n` +
-        `📍 *Location:* Shop 104-106 Luxury Promenade, High Street\n` +
-        `📞 *Assistance:* +91 9547422388 / +91 98765 43210\n\n` +
-        `✨ *Thank you for choosing Pehchan Unisex Salon! We look forward to serving you.* ✨`
+        `🎫 *OFFICIAL SALON E-TICKET & PASS* 🎫\n` +
+        `━━━━━━━━━━━━━━━━━━━━\n` +
+        `✨ *PEHCHAN UNISEX SALON & SPA* ✨\n` +
+        `_Luxury Grooming & Bridal Lounge_\n` +
+        `━━━━━━━━━━━━━━━━━━━━\n\n` +
+        `Hello *${booking.customer_name}*,\n` +
+        `Your salon appointment has been confirmed! Here is your official booking ticket:\n\n` +
+        `🔖 *Booking Reference:* #${booking.booking_reference}\n` +
+        `📋 *Service / Ritual:* ${booking.service_name}\n` +
+        `📅 *Date:* ${booking.appointment_date}\n` +
+        `⏰ *Timing:* ${timingDisplay} (${duration} Mins)\n` +
+        `👤 *Stylist / Specialist:* ${booking.staff_name || 'Senior Specialist Assigned'}\n` +
+        `💰 *Total Payable at Salon:* ₹${booking.total_price}\n\n` +
+        `📍 *Salon Address:*\n` +
+        `Pehchan Unisex Salon, Shop 104-106, Luxury Promenade, High Street Avenue, Near City Centre\n` +
+        `🗺️ *Google Maps:* https://maps.google.com/?q=Pehchan+Unisex+Salon\n` +
+        `📞 *Salon Reception:* +91 9547422388\n\n` +
+        `📌 *Guest Guidelines:*\n` +
+        `• Please arrive 5–10 minutes prior to your time slot.\n` +
+        `• Zero prepayment required; settle bills conveniently via UPI / Card / Cash.\n` +
+        `• To reschedule or customize your treatment, simply reply to this message.\n\n` +
+        `We look forward to pampering you! 💇✨`
       );
 
-      const custWaUrl = booking.whatsapp_customer_url || `https://wa.me/${fullCustPhone}?text=${encodeURIComponent(ticketText)}`;
-      const ownerWaAlert = booking.whatsapp_owner_url || `https://wa.me/${ownerPhone}?text=${encodeURIComponent(
-        `🔔 *NEW BOOKING ALERT - PEHCHAN SALON* 🔔\n\nSomeone booked this *${booking.service_name}* service at *${booking.start_time} - ${booking.end_time}* on *${booking.appointment_date}*.\n\n👤 *Customer:* ${booking.customer_name} (${booking.customer_phone})\n💰 *Amount:* ₹${booking.total_price}\n🎫 *Ref:* #${booking.booking_reference}\n\n👉 Open Admin: http://localhost:8000/admin/`
-      )}`;
+      const directWaUrl = `https://api.whatsapp.com/send?phone=919547422388&text=${encodeURIComponent(ticketText)}`;
 
       body.innerHTML = `
         <div class="ticket-wrapper">
@@ -513,11 +521,11 @@
           <div class="ticket-alert-strip">
             <div class="ticket-alert-item">
               <i class="fab fa-whatsapp" style="color: #25d366; font-size: 1.15rem;"></i>
-              <span><strong>E-Ticket Dispatched to Customer:</strong> ${booking.customer_phone}</span>
+              <span><strong>E-Ticket Ready:</strong> Tap below to open &amp; share to Salon WhatsApp</span>
             </div>
             <div class="ticket-alert-item">
-              <i class="fas fa-bell" style="color: var(--gold-light); font-size: 0.95rem;"></i>
-              <span><strong>Owner Alert Sent:</strong> +91 9547422388 (Instant SMS/WA)</span>
+              <i class="fas fa-phone-alt" style="color: var(--gold-light); font-size: 0.95rem;"></i>
+              <span><strong>Official Reception:</strong> +91 9547422388</span>
             </div>
           </div>
 
@@ -565,10 +573,10 @@
             </div>
 
             <div class="ticket-actions-bar">
-              <a href="${custWaUrl}" target="_blank" class="btn-whatsapp-ticket">
+              <a href="${directWaUrl}" target="_blank" class="btn-whatsapp-ticket">
                 <i class="fab fa-whatsapp" style="font-size: 1.35rem;"></i> Open &amp; Save Ticket on WhatsApp
               </a>
-              <a href="${ownerWaAlert}" target="_blank" class="btn btn-outline-gold btn-sm" style="width: 100%; justify-content: center;">
+              <a href="https://wa.me/919547422388" target="_blank" class="btn btn-outline-gold btn-sm" style="width: 100%; justify-content: center;">
                 <i class="fas fa-comment-dots"></i> Message Salon Concierge (+91 9547422388)
               </a>
             </div>

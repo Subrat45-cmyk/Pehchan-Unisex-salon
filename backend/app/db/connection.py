@@ -304,8 +304,8 @@ def _seed_initial_data(cursor, conn):
             str(uuid.uuid4()),
             "Pehchan Unisex Salon & Luxury Spa",
             "Where Elegance Meets Excellence - Bespoke Hair, Bridal & Grooming Lounge",
-            "+91 98765 43210",
-            "+919876543210",
+            "+91 95474 22388",
+            "+919547422388",
             "hello@pehchansalon.com",
             "Shop 104-106, Luxury Promenade, High Street Avenue, Near City Centre Mall",
             "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d114000.0!2d75.75!3d26.9!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMjbCsDU0JzAwLjAiTiA3NcKwNDUnMDAuMCJF!5e0!3m2!1sen!2sin!4v1600000000000!5m2!1sen!2sin",
@@ -386,7 +386,7 @@ def _seed_initial_data(cursor, conn):
     staff_ids = []
     if staff_count == 0:
         staff_data = [
-            ("Vikram Sharma", "Creative Art Director & Master Stylist", "Celebrity hair stylist with over 12 years of experience in advanced hair cutting, precision styling, and balayage artistry.", "Hair Design & Keratin Therapy", "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80", "vikram@pehchansalon.com", "+91 98765 11111", 4.9, 12),
+            ("Vikram Sharma", "Creative Art Director & Master Stylist", "Celebrity hair stylist with over 12 years of experience in advanced hair cutting, precision styling, and balayage artistry.", "Hair Design & Keratin Therapy", "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80", "vikram@pehchansalon.com", "+91 95474 22388", 4.9, 12),
             ("Priya Kapoor", "Lead Bridal Makeup Artist & Esthetician", "Trained at London School of Makeup, Priya is renowned for glowing, natural HD bridal looks and luxury skincare therapies.", "HD Bridal Makeup & Hydra-Facials", "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80", "priya@pehchansalon.com", "+91 98765 22222", 5.0, 9),
             ("Rahul Verma", "Senior Grooming Specialist & Barber", "Master of razor fades, luxury beard sculpting, and customized men's grooming experiences.", "Precision Fades & Beard Architecture", "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80", "rahul@pehchansalon.com", "+91 98765 33333", 4.8, 7),
             ("Ananya Sen", "Senior Skin Therapist & Spa Master", "CIDESCO certified skin specialist dedicated to therapeutic massages, holistic anti-aging rituals, and nail aesthetics.", "Deep Tissue Spa & Chemical Peels", "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=600&q=80", "ananya@pehchansalon.com", "+91 98765 44444", 4.9, 8)

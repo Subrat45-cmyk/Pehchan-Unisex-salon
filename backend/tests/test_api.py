@@ -290,10 +290,10 @@ def test_whatsapp_ticket_and_owner_alert_dispatch():
 
     # 2. Check ticket fields returned in response
     assert app_data["whatsapp_ticket_text"] is not None
-    assert "service is booked at" in app_data["whatsapp_ticket_text"]
-    assert "Thank you" in app_data["whatsapp_ticket_text"]
+    assert "OFFICIAL SALON E-TICKET" in app_data["whatsapp_ticket_text"]
+    assert "Pehchan Unisex Salon" in app_data["whatsapp_ticket_text"]
     assert app_data["whatsapp_customer_url"] is not None
-    assert "wa.me" in app_data["whatsapp_customer_url"]
+    assert "9547422388" in app_data["whatsapp_customer_url"]
     assert app_data["whatsapp_owner_url"] is not None
     assert "9547422388" in app_data["whatsapp_owner_url"]
     assert app_data["owner_phone"] == "9547422388"
