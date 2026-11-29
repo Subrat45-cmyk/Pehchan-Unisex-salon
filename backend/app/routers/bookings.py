@@ -213,20 +213,12 @@ def create_booking(booking: BookingCreateRequest):
 
         # 9. Format WhatsApp Ticket & Owner Notification URLs
         ticket_text = build_customer_whatsapp_ticket(appointment_data)
-        owner_alert_text = build_owner_whatsapp_alert(appointment_data)
         owner_phone = os.getenv("OWNER_WHATSAPP_NUMBER", DEFAULT_OWNER_WHATSAPP)
-
-        clean_cust_digits = "".join(c for c in clean_phone if c.isdigit())
-        if len(clean_cust_digits) == 10:
-            clean_cust_digits = "91" + clean_cust_digits
-
-        clean_owner_digits = "".join(c for c in owner_phone if c.isdigit())
-        if len(clean_owner_digits) == 10:
-            clean_owner_digits = "91" + clean_owner_digits
+        whatsapp_share_url = f"https://api.whatsapp.com/send?phone=919547422388&text={urllib.parse.quote(ticket_text)}"
 
         appointment_data["whatsapp_ticket_text"] = ticket_text
-        appointment_data["whatsapp_customer_url"] = f"https://wa.me/{clean_cust_digits}?text={urllib.parse.quote(ticket_text)}"
-        appointment_data["whatsapp_owner_url"] = f"https://wa.me/{clean_owner_digits}?text={urllib.parse.quote(owner_alert_text)}"
+        appointment_data["whatsapp_customer_url"] = whatsapp_share_url
+        appointment_data["whatsapp_owner_url"] = whatsapp_share_url
         appointment_data["owner_phone"] = owner_phone
 
         # 10. Trigger Automated Confirmation Dispatch
@@ -267,13 +259,12 @@ def track_booking(reference: str):
 
         app_dict = dict(row)
         ticket_text = build_customer_whatsapp_ticket(app_dict)
-        clean_cust = "".join(c for c in (app_dict.get("customer_phone") or "") if c.isdigit())
-        if len(clean_cust) == 10:
-            clean_cust = "91" + clean_cust
+        whatsapp_share_url = f"https://api.whatsapp.com/send?phone=919547422388&text={urllib.parse.quote(ticket_text)}"
 
         app_dict["whatsapp_ticket_text"] = ticket_text
-        app_dict["whatsapp_customer_url"] = f"https://wa.me/{clean_cust}?text={urllib.parse.quote(ticket_text)}"
-        app_dict["owner_phone"] = os.getenv("OWNER_WHATSAPP_NUMBER", DEFAULT_OWNER_WHATSAPP)
+        app_dict["whatsapp_customer_url"] = whatsapp_share_url
+        app_dict["whatsapp_owner_url"] = whatsapp_share_url
+        app_dict["owner_phone"] = "9547422388"
         return app_dict
     finally:
         conn.close()
