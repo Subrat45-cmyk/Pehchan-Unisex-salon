@@ -151,12 +151,13 @@ def test_admin_status_update_and_notifications():
     token = login_resp.json()["access_token"]
     headers = {"Authorization": f"Bearer {token}"}
 
-    # Get recent appointment
+    # Get recent appointment (pick one that is not yet completed to test status transition)
     apps_resp = client.get("/api/v1/admin/appointments", headers=headers)
     assert apps_resp.status_code == 200
     apps = apps_resp.json()
     assert len(apps) > 0
-    target_app_id = apps[0]["id"]
+    target_app = next((a for a in apps if a["status"] != "completed"), apps[0])
+    target_app_id = target_app["id"]
 
     # Update status to completed
     patch_resp = client.patch(

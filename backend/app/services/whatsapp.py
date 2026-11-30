@@ -384,18 +384,32 @@ def dispatch_template_message(
             update_appointment_wa_status(appointment_id, recipient_role, "failed", error=err)
         return {"success": False, "status": "failed", "message_id": None, "error": err}
 
-    # Custom or Third-Party WhatsApp Gateway / Webhook Dispatch (e.g. UltraMsg / CallMeBot / Custom Bot)
+    # Custom or Third-Party WhatsApp Gateway / Webhook Dispatch (UltraMsg / GreenAPI / Custom Gateway)
     if config.get("gateway_url"):
         try:
+            gw_url = config["gateway_url"].strip()
+            msg_body = fallback_text or f"Template: {template_name}"
             with httpx.Client(timeout=10.0) as client:
-                gw_payload = {
-                    "to": normalized_phone,
-                    "recipient_role": recipient_role,
-                    "template": template_name,
-                    "parameters": parameters,
-                    "message": fallback_text or f"Template: {template_name}"
-                }
-                gw_resp = client.post(config["gateway_url"], json=gw_payload)
+                if "ultramsg.com" in gw_url:
+                    gw_payload = {
+                        "to": normalized_phone,
+                        "body": msg_body
+                    }
+                elif "green-api.com" in gw_url:
+                    chat_id = f"{normalized_phone}@c.us" if not normalized_phone.endswith("@c.us") else normalized_phone
+                    gw_payload = {
+                        "chatId": chat_id,
+                        "message": msg_body
+                    }
+                else:
+                    gw_payload = {
+                        "to": normalized_phone,
+                        "recipient_role": recipient_role,
+                        "template": template_name,
+                        "parameters": parameters,
+                        "message": msg_body
+                    }
+                gw_resp = client.post(gw_url, json=gw_payload)
                 gw_text = gw_resp.text
                 if gw_resp.status_code in (200, 201):
                     msg_id = f"gw_{uuid.uuid4().hex[:10]}"
@@ -403,7 +417,7 @@ def dispatch_template_message(
                         appointment_id=appointment_id,
                         recipient=normalized_phone,
                         recipient_role=recipient_role,
-                        message_content=fallback_text or f"Template: {template_name}",
+                        message_content=msg_body,
                         status="sent",
                         template_name=template_name,
                         message_id=msg_id,
