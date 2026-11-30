@@ -523,7 +523,38 @@
         `We look forward to pampering you! 💇✨`
       );
 
-      const directWaUrl = `https://api.whatsapp.com/send?phone=919547422388&text=${encodeURIComponent(ticketText)}`;
+      const ownerAlertText = booking.whatsapp_owner_alert_text || (
+        `🔔 *NEW APPOINTMENT ALERT - PEHCHAN SALON* 🔔\n\n` +
+        `━━━━━━━━━━━━━━━━━━━━\n\n` +
+        `Someone just booked an appointment on the website!\n\n` +
+        `💇 *Service:* ${booking.service_name}\n\n` +
+        `⏰ *Timing:* ${timingDisplay}\n\n` +
+        `📅 *Date:* ${booking.appointment_date}\n\n` +
+        `👤 *Customer:* ${booking.customer_name}\n\n` +
+        `📱 *Phone:* ${booking.customer_phone}\n\n` +
+        `👨‍💼 *Stylist:* ${booking.staff_name || 'Senior Specialist Assigned'}\n\n` +
+        `💰 *Amount:* ₹${booking.total_price}\n\n` +
+        `📝 *Notes:* ${booking.customer_notes || 'None'}\n\n` +
+        `🎫 *Reference:* #${booking.booking_reference}\n\n` +
+        `━━━━━━━━━━━━━━━━━━━━\n\n` +
+        `📊 *Open Admin Dashboard to review & manage:*\n\n` +
+        `http://localhost:8000/admin/`
+      );
+
+      const directWaUrl = booking.whatsapp_customer_url || `https://api.whatsapp.com/send?phone=919547422388&text=${encodeURIComponent(ticketText)}`;
+      const ownerWaUrl = booking.whatsapp_owner_url || `https://api.whatsapp.com/send?phone=919509509579&text=${encodeURIComponent(ownerAlertText)}`;
+
+      // Automatically trigger WhatsApp share tab for seamless instant automation
+      if (!isLookup) {
+        try {
+          const autoWin = window.open(directWaUrl, '_blank');
+          if (!autoWin || autoWin.closed || typeof autoWin.closed === 'undefined') {
+            console.log("Browser popup blocker engaged; user can click the WhatsApp button.");
+          }
+        } catch (e) {
+          console.log("Auto-open blocked", e);
+        }
+      }
 
       body.innerHTML = `
         <div class="ticket-wrapper">
@@ -536,11 +567,11 @@
           <div class="ticket-alert-strip">
             <div class="ticket-alert-item">
               <i class="fab fa-whatsapp" style="color: #25d366; font-size: 1.15rem;"></i>
-              <span><strong>E-Ticket Ready:</strong> Tap below to open &amp; share to Salon WhatsApp</span>
+              <span><strong>WhatsApp Automation:</strong> Official E-Ticket &amp; Owner Alert Ready!</span>
             </div>
             <div class="ticket-alert-item">
               <i class="fas fa-phone-alt" style="color: var(--gold-light); font-size: 0.95rem;"></i>
-              <span><strong>Official Reception:</strong> +91 9547422388</span>
+              <span><strong>Salon Reception:</strong> +91 95474 22388</span>
             </div>
           </div>
 
@@ -587,12 +618,15 @@
               <div class="ticket-divider-line"></div>
             </div>
 
-            <div class="ticket-actions-bar">
-              <a href="${directWaUrl}" target="_blank" class="btn-whatsapp-ticket">
-                <i class="fab fa-whatsapp" style="font-size: 1.35rem;"></i> Open &amp; Save Ticket on WhatsApp
+            <div class="ticket-actions-bar" style="display: flex; flex-direction: column; gap: 10px;">
+              <a href="${directWaUrl}" target="_blank" class="btn-whatsapp-ticket" style="text-decoration: none; justify-content: center;">
+                <i class="fab fa-whatsapp" style="font-size: 1.35rem;"></i> Open &amp; Save VIP E-Ticket on WhatsApp
               </a>
-              <a href="https://wa.me/919547422388" target="_blank" class="btn btn-outline-gold btn-sm" style="width: 100%; justify-content: center;">
-                <i class="fas fa-comment-dots"></i> Message Salon Concierge (+91 9547422388)
+              <a href="${ownerWaUrl}" target="_blank" class="btn btn-outline-gold btn-sm" style="width: 100%; justify-content: center; text-decoration: none; padding: 10px;">
+                <i class="fab fa-whatsapp" style="color: #25d366; font-size: 1.1rem;"></i> Send Instant Alert to Salon Owner (+91 95095 09579)
+              </a>
+              <a href="https://wa.me/919547422388" target="_blank" class="btn btn-dark btn-sm" style="width: 100%; justify-content: center; text-decoration: none; font-size: 0.82rem;">
+                <i class="fas fa-comment-dots text-gold"></i> Message Salon Reception Desk (+91 95474 22388)
               </a>
             </div>
           </div>

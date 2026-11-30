@@ -40,6 +40,7 @@ def get_whatsapp_config() -> Dict[str, Any]:
     admin_public_url = os.getenv("ADMIN_PUBLIC_URL", "https://pehchansalon.com/admin").strip()
     customer_template = os.getenv("CUSTOMER_TEMPLATE_NAME", DEFAULT_CUSTOMER_TEMPLATE).strip()
     owner_template = os.getenv("OWNER_TEMPLATE_NAME", DEFAULT_OWNER_TEMPLATE).strip()
+    gateway_url = os.getenv("WHATSAPP_GATEWAY_URL", "").strip()
 
     is_configured = bool(
         token
@@ -60,6 +61,7 @@ def get_whatsapp_config() -> Dict[str, Any]:
         "admin_public_url": admin_public_url,
         "customer_template": customer_template,
         "owner_template": owner_template,
+        "gateway_url": gateway_url,
         "is_configured": is_configured,
     }
 
@@ -381,6 +383,37 @@ def dispatch_template_message(
         if appointment_id:
             update_appointment_wa_status(appointment_id, recipient_role, "failed", error=err)
         return {"success": False, "status": "failed", "message_id": None, "error": err}
+
+    # Custom or Third-Party WhatsApp Gateway / Webhook Dispatch (e.g. UltraMsg / CallMeBot / Custom Bot)
+    if config.get("gateway_url"):
+        try:
+            with httpx.Client(timeout=10.0) as client:
+                gw_payload = {
+                    "to": normalized_phone,
+                    "recipient_role": recipient_role,
+                    "template": template_name,
+                    "parameters": parameters,
+                    "message": fallback_text or f"Template: {template_name}"
+                }
+                gw_resp = client.post(config["gateway_url"], json=gw_payload)
+                gw_text = gw_resp.text
+                if gw_resp.status_code in (200, 201):
+                    msg_id = f"gw_{uuid.uuid4().hex[:10]}"
+                    log_notification_record(
+                        appointment_id=appointment_id,
+                        recipient=normalized_phone,
+                        recipient_role=recipient_role,
+                        message_content=fallback_text or f"Template: {template_name}",
+                        status="sent",
+                        template_name=template_name,
+                        message_id=msg_id,
+                        provider_response=gw_text
+                    )
+                    if appointment_id:
+                        update_appointment_wa_status(appointment_id, recipient_role, "sent", message_id=msg_id)
+                    return {"success": True, "status": "sent", "message_id": msg_id, "error": None}
+        except Exception as gw_err:
+            print(f"[WhatsApp Gateway Dispatch Error] {gw_err}")
 
     # Development / Simulated mode if Meta Cloud API credentials not configured
     if not config["is_configured"]:

@@ -481,8 +481,14 @@ async function loadAppointments() {
               <option value="completed" ${a.status==='completed'?'disabled':''}>Completed</option>
               <option value="cancelled" ${a.status==='cancelled'?'disabled':''}>Cancelled</option>
             </select>
-            <button class="btn-action" onclick="retryWaNotification('${a.id}')" title="Resend WhatsApp Ticket & Owner Alert" style="color:#25d366;">
+            <a href="${a.whatsapp_customer_url || ('https://api.whatsapp.com/send?phone=' + a.customer_phone.replace(/[^0-9]/g, ''))}" target="_blank" class="btn-action" title="Open Guest E-Ticket in WhatsApp" style="color:#25d366; text-decoration:none;">
               <i class="fab fa-whatsapp"></i>
+            </a>
+            <a href="${a.whatsapp_owner_url || 'https://api.whatsapp.com/send?phone=919509509579'}" target="_blank" class="btn-action" title="Send Alert to Salon Owner (+91 95095 09579)" style="color:#f39c12; text-decoration:none;">
+              <i class="fas fa-bell"></i>
+            </a>
+            <button class="btn-action" onclick="retryWaNotification('${a.id}')" title="Trigger Meta Cloud API Dispatch" style="color:#3498db;">
+              <i class="fas fa-paper-plane"></i>
             </button>
             <button class="btn-action" onclick="openRescheduleModal('${a.id}', '${a.appointment_date}', '${a.start_time}', '${a.staff_id || ''}', '${a.booking_reference}')" title="Reschedule Date/Time">
               <i class="far fa-clock"></i>

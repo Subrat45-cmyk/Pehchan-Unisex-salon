@@ -237,6 +237,7 @@ def create_booking(booking: BookingCreateRequest):
         whatsapp_owner_url = f"https://api.whatsapp.com/send?phone={norm_owner}&text={urllib.parse.quote(owner_alert)}"
 
         appointment_data["whatsapp_ticket_text"] = ticket_text
+        appointment_data["whatsapp_owner_alert_text"] = owner_alert
         appointment_data["whatsapp_customer_url"] = whatsapp_cust_url
         appointment_data["whatsapp_owner_url"] = whatsapp_owner_url
         appointment_data["owner_phone"] = owner_phone
@@ -306,6 +307,7 @@ def track_booking(reference: str):
         whatsapp_owner_url = f"https://api.whatsapp.com/send?phone={norm_owner}&text={urllib.parse.quote(owner_alert)}"
 
         app_dict["whatsapp_ticket_text"] = ticket_text
+        app_dict["whatsapp_owner_alert_text"] = owner_alert
         app_dict["whatsapp_customer_url"] = whatsapp_cust_url
         app_dict["whatsapp_owner_url"] = whatsapp_owner_url
         app_dict["owner_phone"] = owner_phone

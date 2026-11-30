@@ -166,6 +166,7 @@ class AppointmentResponse(BaseModel):
     owner_wa_message_id: Optional[str] = None
     owner_wa_error: Optional[str] = None
     whatsapp_ticket_text: Optional[str] = None
+    whatsapp_owner_alert_text: Optional[str] = None
     whatsapp_customer_url: Optional[str] = None
     whatsapp_owner_url: Optional[str] = None
     owner_phone: Optional[str] = None
