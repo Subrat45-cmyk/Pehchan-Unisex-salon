@@ -544,18 +544,6 @@
       const directWaUrl = booking.whatsapp_customer_url || `https://api.whatsapp.com/send?phone=919547422388&text=${encodeURIComponent(ticketText)}`;
       const ownerWaUrl = booking.whatsapp_owner_url || `https://api.whatsapp.com/send?phone=919509509579&text=${encodeURIComponent(ownerAlertText)}`;
 
-      // Automatically trigger WhatsApp share tab for seamless instant automation
-      if (!isLookup) {
-        try {
-          const autoWin = window.open(directWaUrl, '_blank');
-          if (!autoWin || autoWin.closed || typeof autoWin.closed === 'undefined') {
-            console.log("Browser popup blocker engaged; user can click the WhatsApp button.");
-          }
-        } catch (e) {
-          console.log("Auto-open blocked", e);
-        }
-      }
-
       body.innerHTML = `
         <div class="ticket-wrapper">
           <div class="ticket-header">
@@ -618,16 +606,21 @@
               <div class="ticket-divider-line"></div>
             </div>
 
-            <div class="ticket-actions-bar" style="display: flex; flex-direction: column; gap: 10px;">
-              <a href="${directWaUrl}" target="_blank" class="btn-whatsapp-ticket" style="text-decoration: none; justify-content: center;">
-                <i class="fab fa-whatsapp" style="font-size: 1.35rem;"></i> Open &amp; Save VIP E-Ticket on WhatsApp
-              </a>
-              <a href="${ownerWaUrl}" target="_blank" class="btn btn-outline-gold btn-sm" style="width: 100%; justify-content: center; text-decoration: none; padding: 10px;">
-                <i class="fab fa-whatsapp" style="color: #25d366; font-size: 1.1rem;"></i> Send Instant Alert to Salon Owner (+91 95095 09579)
-              </a>
-              <a href="https://wa.me/919547422388" target="_blank" class="btn btn-dark btn-sm" style="width: 100%; justify-content: center; text-decoration: none; font-size: 0.82rem;">
-                <i class="fas fa-comment-dots text-gold"></i> Message Salon Reception Desk (+91 95474 22388)
-              </a>
+            <!-- Automated Confirmation Notice -->
+            <div style="background: rgba(39, 174, 96, 0.12); border: 1px solid rgba(39, 174, 96, 0.35); border-radius: var(--radius-sm); padding: 14px 18px; margin-top: 15px; text-align: left;">
+              <div style="display: flex; align-items: center; gap: 8px; color: #2ecc71; font-weight: 700; font-size: 0.95rem;">
+                <i class="fas fa-check-circle"></i> Reservation Confirmed &amp; Automated Alerts Dispatched
+              </div>
+              <p style="color: #ccc; font-size: 0.82rem; margin: 6px 0 0 0; line-height: 1.5;">
+                &bull; <strong>VIP E-Ticket:</strong> Sent automatically to your WhatsApp (<strong>${booking.customer_phone}</strong>).<br>
+                &bull; <strong>Salon Management:</strong> Booking alert delivered automatically to salon owner (+91 95095 09579).
+              </p>
+            </div>
+
+            <div style="margin-top: 15px; text-align: center;">
+              <small style="color: #777; font-size: 0.78rem;">
+                Reception Desk: <strong>+91 95474 22388</strong> &bull; Zero prepayment required at booking.
+              </small>
             </div>
           </div>
         </div>

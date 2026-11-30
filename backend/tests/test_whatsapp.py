@@ -236,14 +236,16 @@ def test_admin_whatsapp_status_and_retry():
     # 2. Retry endpoint
     serv_resp = client.get("/api/v1/services")
     serv_id = serv_resp.json()[0]["id"]
+    unique_phone = f"+9198{uuid.uuid4().int % 100000000:08d}"
     book_resp = client.post("/api/v1/bookings", json={
         "service_id": serv_id,
         "appointment_date": f"2029-10-{random.randint(10,28)}",
         "start_time": "13:30",
         "customer_name": "Varun Kapoor",
-        "customer_phone": "+919876543210",
+        "customer_phone": unique_phone,
         "whatsapp_consent": True
     })
+    assert book_resp.status_code == 201
     app_id = book_resp.json()["id"]
 
     retry_resp = client.post(f"/api/v1/admin/appointments/{app_id}/retry-notification?recipient_role=both", headers=headers)
