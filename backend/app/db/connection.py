@@ -165,6 +165,14 @@ def init_db():
         customer_notes TEXT,
         admin_notes TEXT,
         cancelled_reason TEXT,
+        whatsapp_consent INTEGER DEFAULT 1,
+        whatsapp_consent_at TEXT,
+        customer_wa_status TEXT DEFAULT 'pending',
+        customer_wa_message_id TEXT,
+        customer_wa_error TEXT,
+        owner_wa_status TEXT DEFAULT 'pending',
+        owner_wa_message_id TEXT,
+        owner_wa_error TEXT,
         created_at TEXT DEFAULT CURRENT_TIMESTAMP,
         updated_at TEXT DEFAULT CURRENT_TIMESTAMP
     )
@@ -265,6 +273,9 @@ def init_db():
         appointment_id TEXT REFERENCES appointments(id) ON DELETE CASCADE,
         channel TEXT NOT NULL,
         recipient TEXT NOT NULL,
+        recipient_role TEXT,
+        template_name TEXT,
+        message_id TEXT,
         subject TEXT,
         message_content TEXT NOT NULL,
         status TEXT NOT NULL,
@@ -272,6 +283,40 @@ def init_db():
         sent_at TEXT DEFAULT CURRENT_TIMESTAMP
     )
     """)
+
+    # Dynamic migrations for existing databases
+    cursor.execute("PRAGMA table_info(appointments)")
+    app_cols = [row[1] for row in cursor.fetchall()]
+    new_app_cols = [
+        ("whatsapp_consent", "INTEGER DEFAULT 1"),
+        ("whatsapp_consent_at", "TEXT"),
+        ("customer_wa_status", "TEXT DEFAULT 'pending'"),
+        ("customer_wa_message_id", "TEXT"),
+        ("customer_wa_error", "TEXT"),
+        ("owner_wa_status", "TEXT DEFAULT 'pending'"),
+        ("owner_wa_message_id", "TEXT"),
+        ("owner_wa_error", "TEXT"),
+    ]
+    for col_name, col_type in new_app_cols:
+        if col_name not in app_cols:
+            try:
+                cursor.execute(f"ALTER TABLE appointments ADD COLUMN {col_name} {col_type}")
+            except Exception:
+                pass
+
+    cursor.execute("PRAGMA table_info(notification_logs)")
+    notif_cols = [row[1] for row in cursor.fetchall()]
+    new_notif_cols = [
+        ("recipient_role", "TEXT"),
+        ("template_name", "TEXT"),
+        ("message_id", "TEXT"),
+    ]
+    for col_name, col_type in new_notif_cols:
+        if col_name not in notif_cols:
+            try:
+                cursor.execute(f"ALTER TABLE notification_logs ADD COLUMN {col_name} {col_type}")
+            except Exception:
+                pass
 
     conn.commit()
 
