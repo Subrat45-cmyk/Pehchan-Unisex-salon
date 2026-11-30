@@ -59,27 +59,84 @@ Built with **HTML5, CSS3, Vanilla JavaScript, Python, FastAPI, and Supabase Post
 | **Frontend** | HTML5, CSS3, Vanilla JavaScript (ES6+), FontAwesome 6, Google Fonts (*Cormorant Garamond* & *Montserrat*) |
 | **Backend** | Python 3.11+ (local development also tested on Python 3.14), FastAPI, Pydantic, Starlette, Uvicorn |
 | **Database** | SQLite out-of-the-box (`backend/app/pehchan_salon.db`); optional Supabase/PostgreSQL SQL schema (`scripts/supabase_schema.sql`) |
-| **Security** | PBKDF2-HMAC-SHA256 password hashing, RFC 7519 HS256 JWT tokens, CORS, SQL injection prevention |
+| **Security** | PBKDF2-HMAC-SHA256 password hashing, expiring HS256 JWTs, protected admin APIs, Pydantic validation, parameterized SQLite queries |
 | **Integrations** | WhatsApp Business Cloud API, SMTP Email, Google Maps Embed |
+
+### Security Controls and Production Readiness
+
+The project has these security-related controls implemented:
+
+- **Admin password storage:** `backend/app/utils/security.py` hashes passwords with PBKDF2-HMAC-SHA256, a random per-password salt, and 100,000 iterations. Password checks use a constant-time comparison.
+- **Admin API authentication:** `backend/app/routers/auth.py` issues HS256-signed JWT bearer tokens that expire after 24 hours. Protected admin endpoints validate the token and check that the admin account still exists and is active.
+- **Request validation:** FastAPI and Pydantic schemas in `backend/app/models/schemas.py` validate API request data.
+- **Database query parameters:** SQLite queries use bound parameters for user-supplied values, rather than building SQL by concatenating those values.
+
+These controls are a starting point, not a security certification or a claim that the app is production-hardened. **Before deploying for a buyer or real customers:**
+
+- Replace the JWT signing key in `backend/app/utils/security.py` with a strong, unique secret loaded from a protected environment or secrets manager. The current implementation has a hard-coded default key; the comment about an environment variable does not mean the code currently reads one.
+- Change or remove the published demo admin credentials before deployment. The same initial credentials are present in the README and seeded when the database has no admin user.
+- Restrict the wildcard CORS configuration in `backend/app/main.py` to the actual website origin.
+- Deploy behind HTTPS/TLS. The local Uvicorn command serves HTTP and does not configure TLS.
+- The admin browser stores its bearer token in `localStorage` (`frontend/admin/js/admin.js`); protect the site against script injection and consider a hardened cookie-based session design for a production deployment.
+
+The project does not currently implement or claim multi-factor authentication, login rate limiting, encrypted SQLite storage, or independent security certification. Have the final deployment configuration reviewed and tested before promising a buyer that it is secure.
 
 ### What Each Technology Does
 
-- **HTML5** provides the structure of every customer and admin page.
-- **CSS3** provides the responsive luxury styling and layouts.
-- **Vanilla JavaScript** handles menus, booking flows, API requests, filtering, modals, and admin dashboard actions without a frontend framework.
-- **FontAwesome 6** provides interface icons.
-- **Google Fonts** provides the Cormorant Garamond and Montserrat typography.
-- **Python** is the server-side language used by the application.
-- **FastAPI** exposes REST API endpoints and serves the frontend HTML and static files.
-- **Pydantic** validates API request and response data.
-- **Uvicorn** runs the FastAPI application as an ASGI web server.
-- **SQLite** stores services, staff, customers, bookings, settings, and notification logs for local use.
-- **Supabase/PostgreSQL SQL** is provided as a production database schema asset; runtime database connectivity currently uses SQLite.
-- **PBKDF2-HMAC-SHA256** securely hashes admin passwords.
-- **HS256 JWT** authenticates protected admin API routes.
-- **Pytest** runs the automated API and page-routing test suite.
-- **HTTPX** supports HTTP API communication and notification delivery.
-- **WhatsApp Cloud API / SMTP** sends booking confirmations and status notifications.
+- **HTML5** structures the customer-facing pages and admin dashboard.
+- **CSS3** styles and makes those pages responsive. Public pages share `frontend/assets/css/style.css`; the admin dashboard has its own `frontend/admin/css/admin.css`.
+- **Vanilla JavaScript (ES6+)** implements interactive page behavior and API requests without a frontend framework. Public behavior is in `frontend/assets/js/main.js`; admin behavior is in `frontend/admin/js/admin.js`. Some pages also contain page-specific inline JavaScript.
+- **Font Awesome 6** supplies icons through its stylesheet CDN link in the HTML pages.
+- **Google Fonts (Cormorant Garamond and Montserrat)** supplies the site's typography through the public stylesheet.
+- **Python** runs the API, database logic, booking rules, and notification integrations.
+- **FastAPI** defines the REST API and serves the frontend pages and static assets in `backend/app/main.py`.
+- **Pydantic** validates API request and response data in `backend/app/models/schemas.py`.
+- **Uvicorn** runs the FastAPI application locally.
+- **SQLite** stores services, staff, customers, bookings, business settings, and notification logs. Tables and seed data are initialized in `backend/app/db/connection.py`; the local database file is `backend/app/pehchan_salon.db`.
+- **Supabase/PostgreSQL SQL** is supplied as a schema in `scripts/supabase_schema.sql`; the running application currently connects to SQLite, not Supabase.
+- **PBKDF2-HMAC-SHA256 and HS256 JWT** support admin password hashing and API authentication in `backend/app/utils/security.py`, with login and token verification in `backend/app/routers/auth.py`.
+- **HTTPX** is used by the notification service for WhatsApp Cloud API requests and by the test suite for HTTP API checks.
+- **WhatsApp Cloud API and SMTP** are optional notification providers implemented in `backend/app/services/notification.py`. Without live credentials, the service logs simulated notifications for development.
+- **Pytest** runs the backend API and page-routing tests in `backend/tests/`.
+
+### Feature-to-Technology Map
+
+| Feature | Main technologies | Main implementation |
+|---|---|---|
+| Public website and page delivery | HTML, CSS, vanilla JavaScript, FastAPI, Uvicorn | `frontend/`; routes and static asset mounts in `backend/app/main.py` |
+| Shared navigation, dialogs, formatting, and public-page interactions | JavaScript, CSS | `frontend/assets/js/main.js`, `frontend/assets/css/style.css` |
+| Service menu, categories, and service details | JavaScript, FastAPI, Pydantic, SQLite | `backend/app/routers/services.py`; service data is managed in `backend/app/db/connection.py` |
+| Staff directory and stylist selection | JavaScript, FastAPI, SQLite | `backend/app/routers/staff.py` |
+| Appointment creation, reference lookup, and available time slots | JavaScript, FastAPI, SQLite | `backend/app/routers/bookings.py`, `backend/app/services/calendar.py` |
+| Reviews, offers, gallery, and public business settings | JavaScript, FastAPI, SQLite | `backend/app/routers/public_content.py` |
+| Admin dashboard, appointment/customer management, and salon content/settings | JavaScript, CSS, FastAPI, JWT, SQLite | `frontend/admin/`; `backend/app/routers/admin.py` |
+| Booking confirmations and status notifications | Python, HTTPX, WhatsApp Cloud API, SMTP | `backend/app/services/notification.py` |
+| API validation and documentation | Pydantic, FastAPI | `backend/app/models/schemas.py`; `/docs` and `/redoc` |
+| Automated API and page checks | Pytest, HTTPX | `backend/tests/` |
+
+### Page-to-File Map
+
+All public pages use `frontend/assets/css/style.css` and load `frontend/assets/js/main.js` for shared interactions. The page file listed below provides its content and may also include page-specific inline JavaScript. API references identify the backend data/features used by the page; pages described as static do not require a page-specific API.
+
+| Page / URL | Page content and behavior | Main files and related API |
+|---|---|---|
+| Home — `/` | Salon introduction, featured services, team, offers, gallery, and reviews | `frontend/index.html`; shared assets; service, staff, and public-content routers |
+| About Us — `/about.html` | Salon story and team information | `frontend/about.html`; shared assets |
+| Services — `/services.html` | Service menu, category tabs, and gender filters | `frontend/services.html`; shared assets; `backend/app/routers/services.py` |
+| Service Details — `/service-details.html` | Individual treatment details and booking link | `frontend/service-details.html`; shared assets; `backend/app/routers/services.py` |
+| Pricing — `/pricing.html` | Static rate card and pricing information | `frontend/pricing.html`; shared assets |
+| Gallery — `/gallery.html` | Filterable portfolio and image preview | `frontend/gallery.html`; shared assets; `backend/app/routers/public_content.py` |
+| Bridal Lounge — `/bridal.html` | Bridal and groom portfolio and consultation links | `frontend/bridal.html`; shared assets |
+| Offers — `/offers.html` | Current salon offers and packages | `frontend/offers.html`; shared assets; `backend/app/routers/public_content.py` |
+| Booking — `/booking.html` | Appointment form, staff/service selection, slot availability, and booking reference | `frontend/booking.html`; shared assets; `backend/app/routers/bookings.py`, `backend/app/routers/services.py`, `backend/app/routers/staff.py`, `backend/app/services/calendar.py` |
+| Testimonials — `/testimonials.html` | Customer reviews and review submission | `frontend/testimonials.html`; shared assets; `backend/app/routers/public_content.py` |
+| Contact — `/contact.html` | Salon contact details, location/map, and inquiry links | `frontend/contact.html`; shared assets |
+| FAQ — `/faq.html` | Frequently asked questions and accordion interactions | `frontend/faq.html`; shared assets |
+| Privacy Policy — `/privacy-policy.html` | Privacy information | `frontend/privacy-policy.html`; shared assets |
+| Terms — `/terms.html` | Salon terms and booking policies | `frontend/terms.html`; shared assets |
+| Admin Dashboard — `/admin/` | Login, overview, appointments, customers, services, staff, offers, gallery, reviews, settings, and notification logs | `frontend/admin/index.html`, `frontend/admin/css/admin.css`, `frontend/admin/js/admin.js`; `backend/app/routers/auth.py` and `backend/app/routers/admin.py` |
+
+The public pages are served from `frontend/` by `backend/app/main.py`. Public assets are mounted at `/assets`; the admin page and its CSS/JavaScript are served from `frontend/admin/`.
 
 ---
 
