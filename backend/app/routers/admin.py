@@ -86,7 +86,10 @@ def get_dashboard_summary(admin: dict = Depends(get_current_admin)):
                    s.duration_minutes, a.total_price, a.staff_id, st.name AS staff_name,
                    a.customer_id, c.full_name AS customer_name, c.phone AS customer_phone,
                    c.email AS customer_email, a.appointment_date, a.start_time, a.end_time,
-                   a.status, a.payment_status, a.customer_notes, a.admin_notes, a.created_at
+                   a.status, a.payment_status, a.customer_notes, a.admin_notes, a.created_at,
+                   a.whatsapp_consent, a.whatsapp_consent_at, a.customer_wa_status,
+                   a.customer_wa_message_id, a.customer_wa_error, a.owner_wa_status,
+                   a.owner_wa_message_id, a.owner_wa_error
             FROM appointments a
             JOIN services s ON a.service_id = s.id
             JOIN customers c ON a.customer_id = c.id
@@ -134,7 +137,10 @@ def list_appointments(
                s.duration_minutes, a.total_price, a.staff_id, st.name AS staff_name,
                a.customer_id, c.full_name AS customer_name, c.phone AS customer_phone,
                c.email AS customer_email, a.appointment_date, a.start_time, a.end_time,
-               a.status, a.payment_status, a.customer_notes, a.admin_notes, a.created_at
+               a.status, a.payment_status, a.customer_notes, a.admin_notes, a.created_at,
+               a.whatsapp_consent, a.whatsapp_consent_at, a.customer_wa_status,
+               a.customer_wa_message_id, a.customer_wa_error, a.owner_wa_status,
+               a.owner_wa_message_id, a.owner_wa_error
         FROM appointments a
         JOIN services s ON a.service_id = s.id
         JOIN customers c ON a.customer_id = c.id
@@ -298,6 +304,100 @@ def delete_appointment(app_id: str, admin: dict = Depends(get_current_admin)):
     try:
         conn.execute("DELETE FROM appointments WHERE id = ?", (app_id,))
         conn.commit()
+    finally:
+        conn.close()
+
+
+# ==============================================================================
+# WhatsApp Notification Management & Retry Endpoints
+# ==============================================================================
+@router.get("/whatsapp/status")
+def get_whatsapp_status(admin: dict = Depends(get_current_admin)):
+    """Fetch live WhatsApp Cloud API integration health and configuration."""
+    from backend.app.services.whatsapp import get_whatsapp_health
+    return get_whatsapp_health()
+
+
+@router.post("/appointments/{app_id}/retry-notification")
+def retry_appointment_notification(
+    app_id: str,
+    recipient_role: str = Query("customer", pattern="^(customer|owner|both)$"),
+    admin: dict = Depends(get_current_admin)
+):
+    """
+    Manually retry dispatching WhatsApp notifications for an appointment.
+    Supports recipient_role: 'customer', 'owner', or 'both'.
+    """
+    conn = get_db_connection()
+    try:
+        row = conn.execute(
+            """
+            SELECT a.*, s.name AS service_name, s.duration_minutes,
+                   c.full_name AS customer_name, c.phone AS customer_phone,
+                   c.email AS customer_email, st.name AS staff_name
+            FROM appointments a
+            JOIN services s ON a.service_id = s.id
+            JOIN customers c ON a.customer_id = c.id
+            LEFT JOIN staff st ON a.staff_id = st.id
+            WHERE a.id = ?
+            """,
+            (app_id,)
+        ).fetchone()
+
+        if not row:
+            raise HTTPException(status_code=404, detail="Appointment not found")
+
+        app_dict = dict(row)
+        from backend.app.services.whatsapp import (
+            send_customer_booking_confirmation,
+            send_owner_new_booking_alert
+        )
+
+        results = {}
+        if recipient_role in ("customer", "both"):
+            results["customer"] = send_customer_booking_confirmation(app_dict)
+        if recipient_role in ("owner", "both"):
+            results["owner"] = send_owner_new_booking_alert(app_dict)
+
+        # Fetch refreshed appointment
+        refreshed = conn.execute("SELECT * FROM appointments WHERE id = ?", (app_id,)).fetchone()
+        return {
+            "success": True,
+            "results": results,
+            "appointment": dict(refreshed) if refreshed else None
+        }
+    finally:
+        conn.close()
+
+
+@router.get("/whatsapp/logs")
+def get_whatsapp_logs(
+    appointment_id: Optional[str] = Query(None),
+    limit: int = 50,
+    admin: dict = Depends(get_current_admin)
+):
+    """Fetch WhatsApp delivery and event logs."""
+    conn = get_db_connection()
+    try:
+        if appointment_id:
+            rows = conn.execute(
+                """
+                SELECT * FROM notification_logs
+                WHERE channel = 'whatsapp' AND appointment_id = ?
+                ORDER BY sent_at DESC LIMIT ?
+                """,
+                (appointment_id, limit)
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                """
+                SELECT * FROM notification_logs
+                WHERE channel = 'whatsapp'
+                ORDER BY sent_at DESC LIMIT ?
+                """,
+                (limit,)
+            ).fetchall()
+        return [dict(r) for r in rows]
     finally:
         conn.close()
 

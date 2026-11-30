@@ -17,6 +17,7 @@ from backend.app.routers.staff import router as staff_router
 from backend.app.routers.bookings import router as bookings_router
 from backend.app.routers.public_content import router as public_router
 from backend.app.routers.admin import router as admin_router
+from backend.app.routers.webhook import router as webhook_router
 from backend.app.db.connection import init_db, get_db_connection
 
 # Initialize database tables and seeds
@@ -46,6 +47,7 @@ app.include_router(staff_router)
 app.include_router(bookings_router)
 app.include_router(public_router)
 app.include_router(admin_router)
+app.include_router(webhook_router)
 
 # Base Paths
 BASE_DIR = Path(__file__).resolve().parent.parent.parent

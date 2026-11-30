@@ -196,7 +196,8 @@
                   <th>Stylist</th>
                   <th>Total</th>
                   <th>Status</th>
-                  <th>Manage Status</th>
+                  <th>WhatsApp Status</th>
+                  <th>Manage &amp; Notify</th>
                 </tr>
               </thead>
               <tbody id="allAppointmentsTableBody">
@@ -446,6 +447,42 @@
 
             <button type="submit" class="btn-gold"><i class="fas fa-save"></i> Save Salon Settings</button>
           </form>
+
+          <!-- WhatsApp Cloud API Live Integration Card -->
+          <div style="margin-top: 35px; background: #161616; border: 1px solid rgba(197,160,89,0.3); border-radius: var(--radius-sm); padding: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+              <h4 style="color: var(--gold-light); margin: 0; font-size: 1.15rem; display: flex; align-items: center; gap: 8px;">
+                <i class="fab fa-whatsapp" style="color: #25d366; font-size: 1.4rem;"></i> Meta WhatsApp Cloud API Status
+              </h4>
+              <span id="waIntegrationBadge" style="padding: 4px 12px; border-radius: 50px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; background: rgba(243,156,18,0.2); color: #f39c12; border: 1px solid #f39c12;">
+                Checking...
+              </span>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; font-size: 0.85rem; color: #ccc;">
+              <div style="background: #111; padding: 12px; border-radius: 4px; border: 1px solid #222;">
+                <span style="color: #888; display: block; font-size: 0.75rem;">Official WhatsApp Sender</span>
+                <strong id="waSenderNumber" style="color: #fff; font-size: 0.95rem;">+91 95474 22388</strong>
+              </div>
+              <div style="background: #111; padding: 12px; border-radius: 4px; border: 1px solid #222;">
+                <span style="color: #888; display: block; font-size: 0.75rem;">Owner Alert Recipient</span>
+                <strong id="waOwnerNumber" style="color: var(--gold-light); font-size: 0.95rem;">+91 95095 09579</strong>
+              </div>
+              <div style="background: #111; padding: 12px; border-radius: 4px; border: 1px solid #222;">
+                <span style="color: #888; display: block; font-size: 0.75rem;">Customer Template</span>
+                <code style="color: #2ecc71; font-size: 0.8rem;">pehchan_customer_booking_confirmation</code>
+              </div>
+              <div style="background: #111; padding: 12px; border-radius: 4px; border: 1px solid #222;">
+                <span style="color: #888; display: block; font-size: 0.75rem;">Owner Alert Template</span>
+                <code style="color: #3498db; font-size: 0.8rem;">pehchan_owner_new_appointment</code>
+              </div>
+            </div>
+
+            <div style="margin-top: 16px; padding: 12px; background: #0e0e0e; border-radius: 4px; border: 1px solid #222; font-size: 0.8rem; color: #aaa;">
+              <div><strong>Webhook Endpoint:</strong> <code style="color: var(--gold-light);">/api/v1/webhook/whatsapp</code> (Supports GET challenge verification &amp; POST delivery updates)</div>
+              <div style="margin-top: 4px;"><strong>Webhook Verify Token:</strong> <code style="color: #fff;">pehchan_wa_verify_token</code> (Configurable via <code>WHATSAPP_VERIFY_TOKEN</code>)</div>
+            </div>
+          </div>
         </div>
       </div>
 

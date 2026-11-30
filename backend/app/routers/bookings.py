@@ -7,7 +7,7 @@ import os
 import random
 import urllib.parse
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 from fastapi import APIRouter, HTTPException, Query, status
 from backend.app.models.schemas import (
@@ -157,17 +157,21 @@ def create_booking(booking: BookingCreateRequest):
                 (cust_id, booking.customer_name.strip(), booking.customer_email, clean_phone)
             )
 
-        # 7. Create Appointment Record
+        # 7. Create Appointment Record with WhatsApp Consent & Tracking
         app_id = str(uuid.uuid4())
         ref_code = generate_booking_reference(booking.appointment_date)
+        consent_val = 1 if booking.whatsapp_consent else 0
+        consent_at = datetime.now(timezone.utc).isoformat() if booking.whatsapp_consent else None
 
         conn.execute(
             """
             INSERT INTO appointments (
                 id, booking_reference, customer_id, service_id, staff_id,
                 appointment_date, start_time, end_time, total_price,
-                status, payment_status, customer_notes
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed', 'unpaid', ?)
+                status, payment_status, customer_notes,
+                whatsapp_consent, whatsapp_consent_at,
+                customer_wa_status, owner_wa_status
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed', 'unpaid', ?, ?, ?, 'pending', 'pending')
             """,
             (
                 app_id,
@@ -179,7 +183,9 @@ def create_booking(booking: BookingCreateRequest):
                 booking.start_time,
                 end_time_str,
                 service_price,
-                booking.customer_notes
+                booking.customer_notes,
+                consent_val,
+                consent_at
             )
         )
         conn.commit()
@@ -208,17 +214,31 @@ def create_booking(booking: BookingCreateRequest):
             "payment_status": "unpaid",
             "customer_notes": booking.customer_notes,
             "admin_notes": None,
+            "whatsapp_consent": bool(consent_val),
+            "whatsapp_consent_at": consent_at,
+            "customer_wa_status": "pending" if consent_val else "opted_out",
+            "customer_wa_message_id": None,
+            "customer_wa_error": None,
+            "owner_wa_status": "pending",
+            "owner_wa_message_id": None,
+            "owner_wa_error": None,
             "created_at": datetime.now().isoformat()
         }
 
         # 9. Format WhatsApp Ticket & Owner Notification URLs
-        ticket_text = build_customer_whatsapp_ticket(appointment_data)
-        owner_phone = os.getenv("OWNER_WHATSAPP_NUMBER", DEFAULT_OWNER_WHATSAPP)
-        whatsapp_share_url = f"https://api.whatsapp.com/send?phone=919547422388&text={urllib.parse.quote(ticket_text)}"
+        from backend.app.services.whatsapp import build_customer_ticket_text, build_owner_alert_text, normalize_phone
+        ticket_text = build_customer_ticket_text(appointment_data)
+        owner_alert = build_owner_alert_text(appointment_data)
+        owner_phone = os.getenv("OWNER_WHATSAPP_NUMBER", "919509509579")
+        norm_cust = normalize_phone(clean_phone)
+        norm_owner = normalize_phone(owner_phone)
+
+        whatsapp_cust_url = f"https://api.whatsapp.com/send?phone=919547422388&text={urllib.parse.quote(ticket_text)}"
+        whatsapp_owner_url = f"https://api.whatsapp.com/send?phone={norm_owner}&text={urllib.parse.quote(owner_alert)}"
 
         appointment_data["whatsapp_ticket_text"] = ticket_text
-        appointment_data["whatsapp_customer_url"] = whatsapp_share_url
-        appointment_data["whatsapp_owner_url"] = whatsapp_share_url
+        appointment_data["whatsapp_customer_url"] = whatsapp_cust_url
+        appointment_data["whatsapp_owner_url"] = whatsapp_owner_url
         appointment_data["owner_phone"] = owner_phone
 
         # 10. Trigger Automated Confirmation Dispatch
@@ -226,6 +246,19 @@ def create_booking(booking: BookingCreateRequest):
             dispatch_booking_confirmation(appointment_data)
         except Exception as e:
             print(f"[Dispatch Warning] Failed to trigger notification: {e}")
+
+        # Refresh notification statuses from DB
+        fresh_status = conn.execute(
+            "SELECT customer_wa_status, customer_wa_message_id, customer_wa_error, owner_wa_status, owner_wa_message_id, owner_wa_error FROM appointments WHERE id = ?",
+            (app_id,)
+        ).fetchone()
+        if fresh_status:
+            appointment_data["customer_wa_status"] = fresh_status["customer_wa_status"]
+            appointment_data["customer_wa_message_id"] = fresh_status["customer_wa_message_id"]
+            appointment_data["customer_wa_error"] = fresh_status["customer_wa_error"]
+            appointment_data["owner_wa_status"] = fresh_status["owner_wa_status"]
+            appointment_data["owner_wa_message_id"] = fresh_status["owner_wa_message_id"]
+            appointment_data["owner_wa_error"] = fresh_status["owner_wa_error"]
 
         return appointment_data
 
@@ -244,7 +277,10 @@ def track_booking(reference: str):
                    s.duration_minutes, a.total_price, a.staff_id, st.name AS staff_name,
                    a.customer_id, c.full_name AS customer_name, c.phone AS customer_phone,
                    c.email AS customer_email, a.appointment_date, a.start_time, a.end_time,
-                   a.status, a.payment_status, a.customer_notes, a.admin_notes, a.created_at
+                   a.status, a.payment_status, a.customer_notes, a.admin_notes, a.created_at,
+                   a.whatsapp_consent, a.whatsapp_consent_at, a.customer_wa_status,
+                   a.customer_wa_message_id, a.customer_wa_error, a.owner_wa_status,
+                   a.owner_wa_message_id, a.owner_wa_error
             FROM appointments a
             JOIN services s ON a.service_id = s.id
             JOIN customers c ON a.customer_id = c.id
@@ -258,13 +294,21 @@ def track_booking(reference: str):
             raise HTTPException(status_code=404, detail="Appointment reference not found")
 
         app_dict = dict(row)
-        ticket_text = build_customer_whatsapp_ticket(app_dict)
-        whatsapp_share_url = f"https://api.whatsapp.com/send?phone=919547422388&text={urllib.parse.quote(ticket_text)}"
+        app_dict["whatsapp_consent"] = bool(app_dict.get("whatsapp_consent", 1))
+        from backend.app.services.whatsapp import build_customer_ticket_text, build_owner_alert_text, normalize_phone
+        ticket_text = build_customer_ticket_text(app_dict)
+        owner_alert = build_owner_alert_text(app_dict)
+        owner_phone = os.getenv("OWNER_WHATSAPP_NUMBER", "919509509579")
+        norm_cust = normalize_phone(app_dict.get("customer_phone", ""))
+        norm_owner = normalize_phone(owner_phone)
+
+        whatsapp_cust_url = f"https://api.whatsapp.com/send?phone=919547422388&text={urllib.parse.quote(ticket_text)}"
+        whatsapp_owner_url = f"https://api.whatsapp.com/send?phone={norm_owner}&text={urllib.parse.quote(owner_alert)}"
 
         app_dict["whatsapp_ticket_text"] = ticket_text
-        app_dict["whatsapp_customer_url"] = whatsapp_share_url
-        app_dict["whatsapp_owner_url"] = whatsapp_share_url
-        app_dict["owner_phone"] = "9547422388"
+        app_dict["whatsapp_customer_url"] = whatsapp_cust_url
+        app_dict["whatsapp_owner_url"] = whatsapp_owner_url
+        app_dict["owner_phone"] = owner_phone
         return app_dict
     finally:
         conn.close()

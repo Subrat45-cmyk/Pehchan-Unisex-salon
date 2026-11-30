@@ -133,6 +133,7 @@ class BookingCreateRequest(BaseModel):
     customer_email: Optional[str] = None
     customer_phone: str = Field(..., min_length=8)
     customer_notes: Optional[str] = None
+    whatsapp_consent: bool = True
 
 
 class AppointmentResponse(BaseModel):
@@ -156,6 +157,14 @@ class AppointmentResponse(BaseModel):
     customer_notes: Optional[str] = None
     admin_notes: Optional[str] = None
     created_at: str
+    whatsapp_consent: Optional[bool] = True
+    whatsapp_consent_at: Optional[str] = None
+    customer_wa_status: Optional[str] = "pending"
+    customer_wa_message_id: Optional[str] = None
+    customer_wa_error: Optional[str] = None
+    owner_wa_status: Optional[str] = "pending"
+    owner_wa_message_id: Optional[str] = None
+    owner_wa_error: Optional[str] = None
     whatsapp_ticket_text: Optional[str] = None
     whatsapp_customer_url: Optional[str] = None
     whatsapp_owner_url: Optional[str] = None

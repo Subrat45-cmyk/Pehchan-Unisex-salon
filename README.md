@@ -279,13 +279,15 @@ d:\Pehchan Unisex Salon\
 │   │   │   └── staff.py          # Staff roster & availability
 │   │   ├── services\
 │   │   │   ├── calendar.py       # Dynamic conflict-free slot calculation engine
-│   │   │   └── notification.py   # WhatsApp & Email notification service
+│   │   │   ├── notification.py   # WhatsApp & Email notification dispatcher
+│   │   │   └── whatsapp.py       # Official Meta WhatsApp Cloud API & Webhook Service
 │   │   ├── utils\
 │   │   │   └── security.py       # PBKDF2 hashing & HS256 JWT tokens
 │   │   └── main.py               # FastAPI entrypoint, static mounting & SEO
 │   └── tests\
 │       ├── test_api.py           # Backend API & automation test suite
-│       └── test_pages.py         # Static pages HTTP 200 verification
+│       ├── test_pages.py         # Static pages HTTP 200 verification
+│       └── test_whatsapp.py      # Meta WhatsApp Cloud API & Webhook tests
 ├── frontend\
 │   ├── admin\
 │   │   ├── css\admin.css         # Admin dashboard dark luxury styles
@@ -314,3 +316,30 @@ d:\Pehchan Unisex Salon\
 ├── .env.example                  # Environment configuration template
 └── README.md                     # Comprehensive documentation
 ```
+
+---
+
+## 📱 Meta WhatsApp Business Cloud API Integration
+
+The system includes a production-ready **Meta WhatsApp Business Cloud API** integration:
+
+### 1. Business Configuration & Routing Rules
+- **Business Name**: `PEHCHAN UNISEX SALON & SPA`
+- **Business Description**: `Luxury Grooming & Bridal Lounge`
+- **Official WhatsApp Sender Number**: `+919547422388` (`WHATSAPP_SENDER_NUMBER=919547422388`)
+- **Customer Notification**: Automatically dispatched to the WhatsApp mobile number entered in the booking form.
+- **Salon Owner Alert Number**: `+919509509579` (`OWNER_WHATSAPP_NUMBER=919509509579`)
+- **Sender Rule**: Both customer e-ticket and salon owner alerts originate from the salon's official number `+919547422388`.
+
+### 2. Approved Meta Message Templates
+1. **Customer VIP Pass (`pehchan_customer_booking_confirmation`)**:
+   - Variables: `{{1}}` Customer Name, `{{2}}` Booking Ref, `{{3}}` Service, `{{4}}` Date, `{{5}}` Timing, `{{6}}` Duration, `{{7}}` Stylist, `{{8}}` Amount, `{{9}}` Maps URL.
+2. **Owner Booking Alert (`pehchan_owner_new_appointment`)**:
+   - Variables: `{{1}}` Service, `{{2}}` Timing, `{{3}}` Date, `{{4}}` Customer, `{{5}}` Phone, `{{6}}` Stylist, `{{7}}` Amount, `{{8}}` Notes, `{{9}}` Ref, `{{10}}` Admin URL (`ADMIN_PUBLIC_URL`).
+
+### 3. Webhook Delivery & Status Tracking
+- **Challenge Verification**: `GET /api/v1/webhook/whatsapp` handles Meta verification requests (`hub.mode=subscribe`, `hub.verify_token`, `hub.challenge`).
+- **Delivery Updates**: `POST /api/v1/webhook/whatsapp` processes real-time delivery receipts (`sent`, `delivered`, `read`, `failed`) and verifies HMAC-SHA256 signatures via `X-Hub-Signature-256`.
+- **Admin Audit & Retry**: Real-time delivery badges and manual 1-click retry endpoints in the Admin Dashboard (`POST /api/v1/admin/appointments/{id}/retry-notification`).
+- **Dev / Sandbox Mode**: When live Meta credentials are not configured, the system logs simulated dispatches safely without raising exceptions or failing appointments.
+

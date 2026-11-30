@@ -448,7 +448,7 @@ async function loadAppointments() {
     const tbody = document.getElementById("allAppointmentsTableBody");
 
     if (!apps.length) {
-      tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:30px; color:#777;">No appointments found.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:30px; color:#777;">No appointments found.</td></tr>`;
       return;
     }
 
@@ -467,7 +467,13 @@ async function loadAppointments() {
         <td style="font-weight:700; color:#fff;">₹${a.total_price}</td>
         <td><span class="status-badge status-${a.status}">${a.status}</span></td>
         <td>
-          <div style="display:flex; gap:6px;">
+          <div style="display:flex; flex-direction:column; gap:3px;">
+            ${getWaBadge(a.customer_wa_status, 'customer')}
+            ${getWaBadge(a.owner_wa_status, 'owner')}
+          </div>
+        </td>
+        <td>
+          <div style="display:flex; gap:6px; align-items:center;">
             <select class="admin-select" style="padding:4px 8px; font-size:0.8rem;" onchange="updateAppointmentStatus('${a.id}', this.value)">
               <option value="">Change Status...</option>
               <option value="pending" ${a.status==='pending'?'disabled':''}>Pending</option>
@@ -475,6 +481,9 @@ async function loadAppointments() {
               <option value="completed" ${a.status==='completed'?'disabled':''}>Completed</option>
               <option value="cancelled" ${a.status==='cancelled'?'disabled':''}>Cancelled</option>
             </select>
+            <button class="btn-action" onclick="retryWaNotification('${a.id}')" title="Resend WhatsApp Ticket & Owner Alert" style="color:#25d366;">
+              <i class="fab fa-whatsapp"></i>
+            </button>
             <button class="btn-action" onclick="openRescheduleModal('${a.id}', '${a.appointment_date}', '${a.start_time}', '${a.staff_id || ''}', '${a.booking_reference}')" title="Reschedule Date/Time">
               <i class="far fa-clock"></i>
             </button>
@@ -487,6 +496,45 @@ async function loadAppointments() {
     `).join("");
   } catch (e) {
     console.error("Failed to load appointments:", e);
+  }
+}
+
+function getWaBadge(status, role) {
+  const isCust = role === 'customer';
+  const label = isCust ? 'Guest' : 'Owner';
+  let color = '#888';
+  let bg = 'rgba(255,255,255,0.06)';
+  let st = (status || 'pending').toLowerCase();
+
+  if (st === 'sent') { color = '#3498db'; bg = 'rgba(52,152,219,0.15)'; }
+  else if (st === 'delivered') { color = '#2ecc71'; bg = 'rgba(46,204,113,0.15)'; }
+  else if (st === 'read') { color = '#9b59b6'; bg = 'rgba(155,89,182,0.15)'; }
+  else if (st === 'logged') { color = '#f39c12'; bg = 'rgba(243,156,18,0.15)'; st = 'Dev Logged'; }
+  else if (st === 'failed') { color = '#e74c3c'; bg = 'rgba(231,76,60,0.15)'; }
+  else if (st === 'opted_out') { color = '#95a5a6'; bg = 'rgba(149,165,166,0.15)'; st = 'Opted Out'; }
+
+  return `<div style="display:inline-flex; align-items:center; gap:4px; padding:2px 7px; border-radius:3px; font-size:0.7rem; font-weight:600; color:${color}; background:${bg}; border:1px solid ${color}44; margin:1px 0;" title="${label} WhatsApp Status: ${status || 'pending'}">
+    <i class="fab fa-whatsapp"></i> ${label}: ${st.toUpperCase()}
+  </div>`;
+}
+
+async function retryWaNotification(appId, role = 'both') {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/admin/appointments/${appId}/retry-notification?recipient_role=${role}`, {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${authToken}` }
+    });
+    const data = await res.json();
+    if (res.ok) {
+      showAdminToast("WhatsApp notification retry triggered successfully!", "success");
+      await loadAppointments();
+      if (typeof loadLogs === 'function') loadLogs();
+    } else {
+      alert("Retry failed: " + (data.detail || "Unknown error"));
+    }
+  } catch (err) {
+    console.error(err);
+    alert("Network error retrying notification");
   }
 }
 
@@ -1122,8 +1170,40 @@ async function loadSettings() {
     document.getElementById("setOnlineBooking").checked = s.allow_online_booking;
     document.getElementById("setWhatsAppNotif").checked = s.whatsapp_notifications_enabled;
     document.getElementById("setEmailNotif").checked = s.email_notifications_enabled;
+
+    await loadWhatsAppHealth();
   } catch (e) {
     console.error(e);
+  }
+}
+
+async function loadWhatsAppHealth() {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/admin/whatsapp/status`, {
+      headers: { "Authorization": `Bearer ${authToken}` }
+    });
+    if (!res.ok) return;
+    const health = await res.json();
+    const badge = document.getElementById("waIntegrationBadge");
+    if (badge) {
+      if (health.cloud_api_configured) {
+        badge.textContent = "Live Cloud API";
+        badge.style.background = "rgba(46,204,113,0.2)";
+        badge.style.color = "#2ecc71";
+        badge.style.border = "1px solid #2ecc71";
+      } else {
+        badge.textContent = "Dev / Sandbox Mode";
+        badge.style.background = "rgba(243,156,18,0.2)";
+        badge.style.color = "#f39c12";
+        badge.style.border = "1px solid #f39c12";
+      }
+    }
+    const sender = document.getElementById("waSenderNumber");
+    if (sender && health.official_sender_number) sender.textContent = health.official_sender_number;
+    const owner = document.getElementById("waOwnerNumber");
+    if (owner && health.owner_recipient_number) owner.textContent = health.owner_recipient_number;
+  } catch (e) {
+    console.error("Failed to load WhatsApp health:", e);
   }
 }
 

@@ -149,68 +149,32 @@ def send_email_message(to_email: str, subject: str, html_body: str, appointment_
         return True
 
 
-DEFAULT_OWNER_WHATSAPP = os.getenv("OWNER_WHATSAPP_NUMBER", "9547422388")
+DEFAULT_OWNER_WHATSAPP = os.getenv("OWNER_WHATSAPP_NUMBER", "919509509579")
 
 
 def build_customer_whatsapp_ticket(app: Dict[str, Any]) -> str:
-    """Format an official salon VIP boarding pass / e-ticket for the guest and owner."""
-    cust_name = app.get("customer_name", "Valued Guest")
-    ref = app.get("booking_reference", "PH-0000")
-    service = app.get("service_name", "Salon Treatment")
-    date_str = app.get("appointment_date", "")
-    start_time = app.get("start_time", "")
-    end_time = app.get("end_time", "")
-    duration = app.get("duration_minutes", 45)
-    staff = app.get("staff_name") or "Senior Stylist Assigned"
-    price = app.get("total_price", 0)
-
-    time_display = f"{start_time} - {end_time}" if end_time else start_time
-
-    return (
-        f"🎫 *OFFICIAL SALON E-TICKET & PASS* 🎫\n"
-        f"━━━━━━━━━━━━━━━━━━━━\n"
-        f"✨ *PEHCHAN UNISEX SALON & SPA* ✨\n"
-        f"_Luxury Grooming & Bridal Lounge_\n"
-        f"━━━━━━━━━━━━━━━━━━━━\n\n"
-        f"Hello *{cust_name}*,\n"
-        f"Your salon appointment has been confirmed! Here is your official booking ticket:\n\n"
-        f"🔖 *Booking Reference:* #{ref}\n"
-        f"📋 *Service / Ritual:* {service}\n"
-        f"📅 *Date:* {date_str}\n"
-        f"⏰ *Timing:* {time_display} ({duration} Mins)\n"
-        f"👤 *Stylist / Specialist:* {staff}\n"
-        f"💰 *Total Payable at Salon:* ₹{price}\n\n"
-        f"📍 *Salon Address:*\n"
-        f"Pehchan Unisex Salon, Shop 104-106, Luxury Promenade, High Street Avenue, Near City Centre\n"
-        f"🗺️ *Google Maps:* https://maps.google.com/?q=Pehchan+Unisex+Salon\n"
-        f"📞 *Salon Reception:* +91 9547422388\n\n"
-        f"📌 *Guest Guidelines:*\n"
-        f"• Please arrive 5–10 minutes prior to your time slot.\n"
-        f"• Zero prepayment required; settle bills conveniently via UPI / Card / Cash.\n"
-        f"• To reschedule or customize your treatment, simply reply to this message.\n\n"
-        f"We look forward to pampering you! 💇✨"
-    )
+    """Format an official salon VIP boarding pass / e-ticket for the guest."""
+    from backend.app.services.whatsapp import build_customer_ticket_text
+    return build_customer_ticket_text(app)
 
 
-# The owner alert uses the exact same official VIP E-Ticket pass
-build_owner_whatsapp_alert = build_customer_whatsapp_ticket
+def build_owner_whatsapp_alert(app: Dict[str, Any]) -> str:
+    """Format an official salon owner new appointment alert."""
+    from backend.app.services.whatsapp import build_owner_alert_text
+    return build_owner_alert_text(app)
 
 
 def dispatch_booking_confirmation(app: Dict[str, Any]):
-    """Send immediate official WhatsApp VIP ticket to customer and salon owner (9547422388), plus email."""
-    ticket = build_customer_whatsapp_ticket(app)
+    """Send immediate official WhatsApp notifications (Customer E-Ticket & Owner Alert) and email."""
+    from backend.app.services.whatsapp import dispatch_booking_notifications
 
-    # 1. WhatsApp E-Ticket to Customer
-    cust_phone = app.get("customer_phone")
-    if cust_phone:
-        send_whatsapp_message(cust_phone, ticket, app.get("id"))
+    # 1. Trigger WhatsApp Official Cloud API / Template Notifications
+    try:
+        dispatch_booking_notifications(app)
+    except Exception as wa_err:
+        print(f"[WhatsApp Notification Dispatch Error] {wa_err}")
 
-    # 2. WhatsApp E-Ticket to Salon Owner (9547422388)
-    owner_phone = os.getenv("OWNER_WHATSAPP_NUMBER", DEFAULT_OWNER_WHATSAPP)
-    if owner_phone:
-        send_whatsapp_message(owner_phone, ticket, app.get("id"))
-
-    # 3. Email Notification to Customer
+    # 2. Email Notification to Customer
     cust_name = app.get("customer_name", "Valued Guest")
     ref = app.get("booking_reference", "PH-0000")
     service = app.get("service_name", "Salon Service")

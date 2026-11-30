@@ -196,7 +196,20 @@
                 <textarea id="custNotesInput" class="form-control" rows="3" placeholder="Tell us about allergies, preferred hair length, or wedding event timings..."></textarea>
               </div>
 
-              <div style="margin-top: 30px; display: flex; justify-content: space-between; align-items: center;">
+              <!-- WhatsApp Automated Confirmation Consent -->
+              <div class="form-group" style="background: #faf8f5; border: 1px solid #ebd9b8; border-radius: var(--radius-sm); padding: 14px 18px; margin-top: 15px; margin-bottom: 25px;">
+                <label style="display: flex; align-items: flex-start; gap: 12px; cursor: pointer; font-size: 0.9rem; margin-bottom: 0;">
+                  <input type="checkbox" id="waConsentCheck" checked style="accent-color: #d4af37; width: 19px; height: 19px; margin-top: 2px; flex-shrink: 0;">
+                  <span>
+                    <strong style="color: #111;"><i class="fab fa-whatsapp" style="color: #25d366; font-size: 1.15rem; vertical-align: middle;"></i> WhatsApp Booking Confirmation &amp; E-Ticket</strong><br>
+                    <span style="color: #666; font-size: 0.82rem; line-height: 1.5; display: inline-block; margin-top: 2px;">
+                      I agree to receive my official Salon E-Ticket, appointment pass, and essential visit updates via WhatsApp on this number.
+                    </span>
+                  </span>
+                </label>
+              </div>
+
+              <div style="margin-top: 20px; display: flex; justify-content: space-between; align-items: center;">
                 <button type="button" id="backToStep3Btn" class="btn btn-dark"><i class="fas fa-chevron-left"></i> Change Slot</button>
                 <button type="submit" id="submitBookingBtn" class="btn btn-gold btn-lg"><i class="fas fa-crown"></i> Complete Reservation</button>
               </div>
@@ -319,6 +332,7 @@
         submitBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Securing Your Slot...`;
 
         try {
+          const waConsentElem = document.getElementById("waConsentCheck");
           const payload = {
             service_id: selectedService.id,
             staff_id: selectedStaffId,
@@ -327,7 +341,8 @@
             customer_name: document.getElementById("custNameInput").value.trim(),
             customer_phone: document.getElementById("custPhoneInput").value.trim(),
             customer_email: document.getElementById("custEmailInput").value.trim() || null,
-            customer_notes: document.getElementById("custNotesInput").value.trim() || null
+            customer_notes: document.getElementById("custNotesInput").value.trim() || null,
+            whatsapp_consent: waConsentElem ? waConsentElem.checked : true
           };
 
           const bookingResult = await PehchanAPI.createBooking(payload);
