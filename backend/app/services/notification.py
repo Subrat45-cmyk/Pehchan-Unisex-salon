@@ -53,53 +53,17 @@ def log_notification(
 
 def send_whatsapp_message(to_phone: str, message: str, appointment_id: Optional[str] = None) -> bool:
     """
-    Sends WhatsApp message via WhatsApp Cloud API.
+    Sends WhatsApp message via configured provider (UltraMsg Live Gateway, Custom Gateway, or Meta Cloud API).
     If live credentials are not set or are mock, records message safely.
     """
-    token = os.getenv("WHATSAPP_ACCESS_TOKEN", "")
-    phone_id = os.getenv("WHATSAPP_PHONE_NUMBER_ID", "")
-    is_live = bool(token and phone_id and not token.startswith("mock_") and not phone_id.startswith("mock_"))
-
-    clean_phone = "".join(c for c in to_phone if c.isdigit() or c == "+")
-    if not clean_phone.startswith("+"):
-        clean_phone = "+91" + clean_phone.lstrip("0")
-
-    if is_live:
-        try:
-            url = f"https://graph.facebook.com/v19.0/{phone_id}/messages"
-            headers = {
-                "Authorization": f"Bearer {token}",
-                "Content-Type": "application/json"
-            }
-            payload = {
-                "messaging_product": "whatsapp",
-                "to": clean_phone.replace("+", ""),
-                "type": "text",
-                "text": {"body": message}
-            }
-            with httpx.Client(timeout=10.0) as client:
-                res = client.post(url, headers=headers, json=payload)
-                provider_resp = res.text
-                status = "sent" if res.status_code in (200, 201) else "failed"
-
-            log_notification(appointment_id, "whatsapp", clean_phone, "WhatsApp Notification", message, status, provider_resp)
-            return status == "sent"
-        except Exception as ex:
-            log_notification(appointment_id, "whatsapp", clean_phone, "WhatsApp Notification", message, "failed", str(ex))
-            return False
-    else:
-        # Development / Sandbox Mode Log
-        print(f"[WHATSAPP DISPATCH] To: {clean_phone}\n{message}\n" + "-"*50)
-        log_notification(
-            appointment_id,
-            "whatsapp",
-            clean_phone,
-            "WhatsApp Message (Dev/Sandbox Mode)",
-            message,
-            "logged",
-            "Simulated dispatch in development mode"
-        )
-        return True
+    from backend.app.services.whatsapp import send_whatsapp_text
+    result = send_whatsapp_text(
+        to_phone=to_phone,
+        message=message,
+        appointment_id=appointment_id,
+        recipient_role="customer"
+    )
+    return bool(result.get("success"))
 
 
 def send_email_message(to_email: str, subject: str, html_body: str, appointment_id: Optional[str] = None) -> bool:

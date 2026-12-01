@@ -254,3 +254,74 @@ def test_admin_whatsapp_status_and_retry():
     assert retry_data["success"] is True
     assert "customer" in retry_data["results"]
     assert "owner" in retry_data["results"]
+
+
+def test_ultramsg_gateway_dispatch_and_role_messages(monkeypatch):
+    """Verify UltraMsg live gateway sends distinct role-based messages via form-urlencoded POST."""
+    import httpx
+    from unittest.mock import MagicMock
+
+    captured_calls = []
+
+    class MockResponse:
+        status_code = 200
+        text = '{"sent": "true", "message": "ok", "id": 998877}'
+        def json(self):
+            return {"sent": "true", "message": "ok", "id": 998877}
+
+    class MockClient:
+        def __init__(self, *args, **kwargs):
+            pass
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+        def post(self, url, data=None, json=None, headers=None):
+            captured_calls.append({"url": url, "data": data, "json": json, "headers": headers})
+            return MockResponse()
+
+    monkeypatch.setenv("ULTRAMSG_INSTANCE_ID", "instance197917")
+    monkeypatch.setenv("ULTRAMSG_TOKEN", "test_ultramsg_tok")
+    monkeypatch.setenv("OWNER_WHATSAPP_NUMBER", "919509509579")
+    monkeypatch.setattr(httpx, "Client", MockClient)
+
+    health = get_whatsapp_health()
+    assert health["gateway_configured"] is True
+    assert "UltraMsg" in health["mode"]
+
+    serv_resp = client.get("/api/v1/services")
+    serv_id = serv_resp.json()[0]["id"]
+    cust_phone = f"+9195{uuid.uuid4().int % 100000000:08d}"
+
+    resp = client.post("/api/v1/bookings", json={
+        "service_id": serv_id,
+        "appointment_date": f"2029-11-{random.randint(10,28)}",
+        "start_time": "11:30",
+        "customer_name": "Neha Joshi",
+        "customer_phone": cust_phone,
+        "customer_notes": "Prefer organic products",
+        "whatsapp_consent": True
+    })
+    assert resp.status_code == 201
+    data = resp.json()
+    assert data["customer_wa_status"] == "sent"
+    assert data["owner_wa_status"] == "sent"
+    assert data["customer_wa_message_id"] == "998877"
+    assert data["owner_wa_message_id"] == "998877"
+
+    # Must have made 2 POST calls to UltraMsg: 1 for customer, 1 for owner
+    assert len(captured_calls) == 2
+    cust_call = next(c for c in captured_calls if cust_phone in c["data"]["to"])
+    owner_call = next(c for c in captured_calls if "+919509509579" in c["data"]["to"])
+
+    assert cust_call["url"] == "https://api.ultramsg.com/instance197917/messages/chat"
+    assert cust_call["data"]["token"] == "test_ultramsg_tok"
+    assert cust_call["headers"]["content-type"] == "application/x-www-form-urlencoded"
+    assert "OFFICIAL SALON E-TICKET" in cust_call["data"]["body"]
+    assert "Neha Joshi" in cust_call["data"]["body"]
+
+    assert owner_call["url"] == "https://api.ultramsg.com/instance197917/messages/chat"
+    assert owner_call["data"]["token"] == "test_ultramsg_tok"
+    assert "NEW APPOINTMENT ALERT" in owner_call["data"]["body"]
+    assert "Neha Joshi" in owner_call["data"]["body"]
+    assert "Prefer organic products" in owner_call["data"]["body"]

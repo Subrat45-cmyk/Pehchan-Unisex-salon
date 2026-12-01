@@ -611,9 +611,9 @@
               <div style="display: flex; align-items: center; gap: 8px; color: #2ecc71; font-weight: 700; font-size: 0.95rem;">
                 <i class="fas fa-check-circle"></i> Reservation Confirmed &amp; Automated Alerts Dispatched
               </div>
-              <p style="color: #ccc; font-size: 0.82rem; margin: 6px 0 0 0; line-height: 1.5;">
-                &bull; <strong>VIP E-Ticket:</strong> Sent automatically to your WhatsApp (<strong>${booking.customer_phone}</strong>).<br>
-                &bull; <strong>Salon Management:</strong> Booking alert delivered automatically to salon owner (+91 95095 09579).
+              <p style="color: #333; font-size: 0.82rem; margin: 6px 0 0 0; line-height: 1.5;">
+                &bull; <strong>VIP E-Ticket:</strong> ${booking.customer_wa_status === 'opted_out' ? 'WhatsApp alerts opted out by guest.' : (booking.customer_wa_status === 'failed' ? `Pending delivery to <strong>${booking.customer_phone}</strong> (Reception notified).` : `Sent automatically to your WhatsApp (<strong>${booking.customer_phone}</strong>).`)}<br>
+                &bull; <strong>Salon Management:</strong> ${booking.owner_wa_status === 'failed' ? 'Saved on Salon Admin Dashboard.' : 'Booking alert delivered automatically to salon owner (+91 95095 09579).'}
               </p>
             </div>
 

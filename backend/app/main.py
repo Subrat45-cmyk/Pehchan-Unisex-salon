@@ -6,6 +6,11 @@ CORS handling, health checks, and SEO sitemap/robots endpoints.
 
 import os
 from pathlib import Path
+from backend.app.utils.env_loader import load_env
+
+# Load .env configuration immediately before importing routers/services
+load_env()
+
 from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles

@@ -9,11 +9,13 @@ import re
 import hmac
 import hashlib
 import uuid
+import urllib.parse
 from datetime import datetime, timezone
 from typing import Dict, Any, Optional, Tuple, List
 import httpx
 
 from backend.app.db.connection import get_db_connection
+from backend.app.utils.env_loader import load_env
 
 
 # Business Constants
@@ -27,8 +29,19 @@ DEFAULT_OWNER_TEMPLATE = "pehchan_owner_new_appointment"
 DEFAULT_API_VERSION = "v19.0"
 
 
+def _is_real_secret(value: str) -> bool:
+    """Return True only if value is non-empty and not a mock/template placeholder."""
+    if not value:
+        return False
+    lower = value.lower()
+    if lower.startswith("mock_") or lower.startswith("<your") or "your_" in lower:
+        return False
+    return True
+
+
 def get_whatsapp_config() -> Dict[str, Any]:
-    """Retrieve WhatsApp Cloud API configuration from environment variables."""
+    """Retrieve WhatsApp Cloud API & Gateway configuration from environment variables."""
+    load_env()
     token = os.getenv("WHATSAPP_ACCESS_TOKEN", "").strip()
     phone_id = os.getenv("WHATSAPP_PHONE_NUMBER_ID", "").strip()
     waba_id = os.getenv("WHATSAPP_BUSINESS_ACCOUNT_ID", "").strip()
@@ -41,13 +54,25 @@ def get_whatsapp_config() -> Dict[str, Any]:
     customer_template = os.getenv("CUSTOMER_TEMPLATE_NAME", DEFAULT_CUSTOMER_TEMPLATE).strip()
     owner_template = os.getenv("OWNER_TEMPLATE_NAME", DEFAULT_OWNER_TEMPLATE).strip()
     gateway_url = os.getenv("WHATSAPP_GATEWAY_URL", "").strip()
+    ultramsg_instance_id = os.getenv("ULTRAMSG_INSTANCE_ID", "").strip()
+    ultramsg_token = os.getenv("ULTRAMSG_TOKEN", "").strip()
 
-    is_configured = bool(
-        token
-        and phone_id
-        and not token.startswith("mock_")
-        and not phone_id.startswith("mock_")
-    )
+    # Resolve UltraMsg credentials from explicit env vars or gateway URL
+    if not (ultramsg_instance_id and ultramsg_token) and "ultramsg.com" in gateway_url:
+        parsed = urllib.parse.urlparse(gateway_url)
+        qs = urllib.parse.parse_qs(parsed.query)
+        if not ultramsg_token and qs.get("token"):
+            ultramsg_token = qs["token"][0].strip()
+        path_parts = [p for p in parsed.path.split("/") if p]
+        if not ultramsg_instance_id and path_parts:
+            ultramsg_instance_id = path_parts[0].strip()
+
+    if ultramsg_instance_id and _is_real_secret(ultramsg_token) and not gateway_url:
+        gateway_url = f"https://api.ultramsg.com/{ultramsg_instance_id}/messages/chat"
+
+    ultramsg_configured = bool(_is_real_secret(ultramsg_instance_id) and _is_real_secret(ultramsg_token))
+    gateway_configured = bool(ultramsg_configured or (_is_real_secret(gateway_url) and "ultramsg.com" not in gateway_url))
+    is_configured = bool(_is_real_secret(token) and _is_real_secret(phone_id))
 
     return {
         "token": token,
@@ -62,6 +87,10 @@ def get_whatsapp_config() -> Dict[str, Any]:
         "customer_template": customer_template,
         "owner_template": owner_template,
         "gateway_url": gateway_url,
+        "ultramsg_instance_id": ultramsg_instance_id,
+        "ultramsg_token": ultramsg_token,
+        "ultramsg_configured": ultramsg_configured,
+        "gateway_configured": gateway_configured,
         "is_configured": is_configured,
     }
 
@@ -384,18 +413,25 @@ def dispatch_template_message(
             update_appointment_wa_status(appointment_id, recipient_role, "failed", error=err)
         return {"success": False, "status": "failed", "message_id": None, "error": err}
 
-    # Custom or Third-Party WhatsApp Gateway / Webhook Dispatch (UltraMsg / GreenAPI / Custom Gateway)
-    if config.get("gateway_url"):
+    # UltraMsg Live WhatsApp Gateway Dispatch (application/x-www-form-urlencoded)
+    msg_body = fallback_text or f"Template: {template_name}"
+    if config.get("ultramsg_configured"):
+        return _send_via_ultramsg(
+            instance_id=config["ultramsg_instance_id"],
+            token=config["ultramsg_token"],
+            normalized_phone=normalized_phone,
+            msg_body=msg_body,
+            appointment_id=appointment_id,
+            recipient_role=recipient_role,
+            template_name=template_name,
+        )
+
+    # Custom or Third-Party WhatsApp Gateway / Webhook Dispatch (GreenAPI / Custom Gateway)
+    if config.get("gateway_configured") and config.get("gateway_url"):
         try:
             gw_url = config["gateway_url"].strip()
-            msg_body = fallback_text or f"Template: {template_name}"
-            with httpx.Client(timeout=10.0) as client:
-                if "ultramsg.com" in gw_url:
-                    gw_payload = {
-                        "to": normalized_phone,
-                        "body": msg_body
-                    }
-                elif "green-api.com" in gw_url:
+            with httpx.Client(timeout=12.0) as client:
+                if "green-api.com" in gw_url:
                     chat_id = f"{normalized_phone}@c.us" if not normalized_phone.endswith("@c.us") else normalized_phone
                     gw_payload = {
                         "chatId": chat_id,
@@ -426,8 +462,34 @@ def dispatch_template_message(
                     if appointment_id:
                         update_appointment_wa_status(appointment_id, recipient_role, "sent", message_id=msg_id)
                     return {"success": True, "status": "sent", "message_id": msg_id, "error": None}
+                err_msg = f"Gateway HTTP {gw_resp.status_code}: {gw_text}"
+                log_notification_record(
+                    appointment_id=appointment_id,
+                    recipient=normalized_phone,
+                    recipient_role=recipient_role,
+                    message_content=msg_body,
+                    status="failed",
+                    template_name=template_name,
+                    provider_response=err_msg
+                )
+                if appointment_id:
+                    update_appointment_wa_status(appointment_id, recipient_role, "failed", error=err_msg)
+                return {"success": False, "status": "failed", "message_id": None, "error": err_msg}
         except Exception as gw_err:
-            print(f"[WhatsApp Gateway Dispatch Error] {gw_err}")
+            err_msg = f"WhatsApp Gateway Dispatch Error: {gw_err}"
+            print(f"[{err_msg}]")
+            log_notification_record(
+                appointment_id=appointment_id,
+                recipient=normalized_phone,
+                recipient_role=recipient_role,
+                message_content=msg_body,
+                status="failed",
+                template_name=template_name,
+                provider_response=err_msg
+            )
+            if appointment_id:
+                update_appointment_wa_status(appointment_id, recipient_role, "failed", error=err_msg)
+            return {"success": False, "status": "failed", "message_id": None, "error": err_msg}
 
     # Development / Simulated mode if Meta Cloud API credentials not configured
     if not config["is_configured"]:
@@ -531,6 +593,167 @@ def dispatch_template_message(
         return {"success": False, "status": "failed", "message_id": None, "error": err_msg}
 
 
+def _send_via_ultramsg(
+    instance_id: str,
+    token: str,
+    normalized_phone: str,
+    msg_body: str,
+    appointment_id: Optional[str] = None,
+    recipient_role: str = "customer",
+    template_name: Optional[str] = None,
+) -> Dict[str, Any]:
+    """
+    Dispatch a live WhatsApp message via UltraMsg `/messages/chat` using
+    application/x-www-form-urlencoded as required by UltraMsg.
+    """
+    url = f"https://api.ultramsg.com/{instance_id}/messages/chat"
+    payload = {
+        "token": token,
+        "to": f"+{normalized_phone}",
+        "body": msg_body,
+        "priority": "10",
+    }
+    headers = {"content-type": "application/x-www-form-urlencoded"}
+
+    try:
+        with httpx.Client(timeout=15.0) as client:
+            resp = client.post(url, data=payload, headers=headers)
+            resp_text = resp.text
+
+        parsed = {}
+        try:
+            parsed = resp.json()
+        except Exception:
+            parsed = {}
+
+        sent_flag = parsed.get("sent")
+        is_sent = resp.status_code in (200, 201) and str(sent_flag).lower() == "true" and not parsed.get("error")
+
+        if is_sent:
+            msg_id = str(parsed.get("id") or f"um_{uuid.uuid4().hex[:10]}")
+            log_notification_record(
+                appointment_id=appointment_id,
+                recipient=normalized_phone,
+                recipient_role=recipient_role,
+                message_content=msg_body,
+                status="sent",
+                template_name=template_name,
+                message_id=msg_id,
+                provider_response=resp_text,
+            )
+            if appointment_id:
+                update_appointment_wa_status(appointment_id, recipient_role, "sent", message_id=msg_id)
+            return {"success": True, "status": "sent", "message_id": msg_id, "error": None}
+
+        err_msg = parsed.get("error") or parsed.get("message") or f"UltraMsg HTTP {resp.status_code}: {resp_text}"
+        print(f"[UltraMsg Dispatch Failed] To: +{normalized_phone} | {err_msg}")
+        log_notification_record(
+            appointment_id=appointment_id,
+            recipient=normalized_phone,
+            recipient_role=recipient_role,
+            message_content=msg_body,
+            status="failed",
+            template_name=template_name,
+            provider_response=resp_text,
+        )
+        if appointment_id:
+            update_appointment_wa_status(appointment_id, recipient_role, "failed", error=str(err_msg))
+        return {"success": False, "status": "failed", "message_id": None, "error": str(err_msg)}
+    except Exception as ex:
+        err_msg = f"UltraMsg Network Exception: {str(ex)}"
+        print(f"[UltraMsg Exception] {err_msg}")
+        log_notification_record(
+            appointment_id=appointment_id,
+            recipient=normalized_phone,
+            recipient_role=recipient_role,
+            message_content=msg_body,
+            status="failed",
+            template_name=template_name,
+            provider_response=err_msg,
+        )
+        if appointment_id:
+            update_appointment_wa_status(appointment_id, recipient_role, "failed", error=err_msg)
+        return {"success": False, "status": "failed", "message_id": None, "error": err_msg}
+
+
+def send_whatsapp_text(
+    to_phone: str,
+    message: str,
+    appointment_id: Optional[str] = None,
+    recipient_role: str = "customer",
+) -> Dict[str, Any]:
+    """
+    Sends a plain text WhatsApp update (e.g. status change / reschedule)
+    using UltraMsg, configured gateway, Meta Cloud API, or dev mode logging.
+    """
+    normalized_phone = normalize_phone(to_phone)
+    config = get_whatsapp_config()
+    if not normalized_phone:
+        return {"success": False, "status": "failed", "message_id": None, "error": "Invalid phone"}
+
+    if config.get("ultramsg_configured"):
+        return _send_via_ultramsg(
+            instance_id=config["ultramsg_instance_id"],
+            token=config["ultramsg_token"],
+            normalized_phone=normalized_phone,
+            msg_body=message,
+            appointment_id=appointment_id,
+            recipient_role=recipient_role,
+            template_name="status_update",
+        )
+
+    if config.get("is_configured"):
+        url = f"https://graph.facebook.com/{config['api_version']}/{config['phone_id']}/messages"
+        headers = {
+            "Authorization": f"Bearer {config['token']}",
+            "Content-Type": "application/json",
+        }
+        payload = {
+            "messaging_product": "whatsapp",
+            "to": normalized_phone,
+            "type": "text",
+            "text": {"body": message},
+        }
+        try:
+            with httpx.Client(timeout=12.0) as client:
+                resp = client.post(url, headers=headers, json=payload)
+            status_str = "sent" if resp.status_code in (200, 201) else "failed"
+            log_notification_record(
+                appointment_id=appointment_id,
+                recipient=normalized_phone,
+                recipient_role=recipient_role,
+                message_content=message,
+                status=status_str,
+                template_name="status_update",
+                provider_response=resp.text,
+            )
+            return {"success": status_str == "sent", "status": status_str, "message_id": None, "error": None if status_str == "sent" else resp.text}
+        except Exception as ex:
+            log_notification_record(
+                appointment_id=appointment_id,
+                recipient=normalized_phone,
+                recipient_role=recipient_role,
+                message_content=message,
+                status="failed",
+                template_name="status_update",
+                provider_response=str(ex),
+            )
+            return {"success": False, "status": "failed", "message_id": None, "error": str(ex)}
+
+    sim_id = f"sim_{uuid.uuid4().hex[:12]}"
+    log_notification_record(
+        appointment_id=appointment_id,
+        recipient=normalized_phone,
+        recipient_role=recipient_role,
+        message_content=message,
+        status="logged",
+        template_name="status_update",
+        message_id=sim_id,
+        provider_response="Simulated dispatch in development mode",
+    )
+    return {"success": True, "status": "logged", "message_id": sim_id, "error": None}
+
+
 def send_customer_booking_confirmation(app: Dict[str, Any]) -> Dict[str, Any]:
     """
     Sends the official VIP appointment e-ticket to the customer's registered WhatsApp number.
@@ -588,10 +811,18 @@ def send_owner_new_booking_alert(app: Dict[str, Any]) -> Dict[str, Any]:
 def dispatch_booking_notifications(app: Dict[str, Any]) -> Dict[str, Any]:
     """
     Dispatches both customer e-ticket and salon owner alert for a booking.
-    Prevents duplicate dispatches if already sent or in flight (idempotency).
+    Runs each recipient independently so an error on one never blocks the other.
     """
-    cust_res = send_customer_booking_confirmation(app)
-    owner_res = send_owner_new_booking_alert(app)
+    try:
+        cust_res = send_customer_booking_confirmation(app)
+    except Exception as ex:
+        cust_res = {"success": False, "status": "failed", "message_id": None, "error": str(ex)}
+
+    try:
+        owner_res = send_owner_new_booking_alert(app)
+    except Exception as ex:
+        owner_res = {"success": False, "status": "failed", "message_id": None, "error": str(ex)}
+
     return {
         "customer_notification": cust_res,
         "owner_notification": owner_res
@@ -657,11 +888,22 @@ def update_delivery_status(message_id: str, status: str, error_detail: Optional[
 def get_whatsapp_health() -> Dict[str, Any]:
     """Returns configuration health status for admin settings dashboard."""
     cfg = get_whatsapp_config()
+    if cfg["ultramsg_configured"]:
+        mode = f"Live UltraMsg Gateway ({cfg['ultramsg_instance_id']})"
+    elif cfg["gateway_configured"]:
+        mode = "Live Custom WhatsApp Gateway"
+    elif cfg["is_configured"]:
+        mode = "Live Meta Cloud API"
+    else:
+        mode = "Development / Sandbox Simulation"
+
     return {
         "business_name": BUSINESS_NAME,
         "official_sender_number": f"+{cfg['sender_number']}",
         "owner_recipient_number": f"+{cfg['owner_number']}",
         "cloud_api_configured": cfg["is_configured"],
+        "gateway_configured": cfg["ultramsg_configured"] or cfg["gateway_configured"],
+        "ultramsg_instance_id": cfg["ultramsg_instance_id"] if cfg["ultramsg_configured"] else None,
         "api_version": cfg["api_version"],
         "phone_number_id_set": bool(cfg["phone_id"]),
         "access_token_set": bool(cfg["token"]),
@@ -670,5 +912,5 @@ def get_whatsapp_health() -> Dict[str, Any]:
         "admin_public_url": cfg["admin_public_url"],
         "customer_template": cfg["customer_template"],
         "owner_template": cfg["owner_template"],
-        "mode": "Live Meta Cloud API" if cfg["is_configured"] else "Development / Sandbox Simulation"
+        "mode": mode,
     }

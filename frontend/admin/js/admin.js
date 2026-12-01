@@ -1192,8 +1192,8 @@ async function loadWhatsAppHealth() {
     const health = await res.json();
     const badge = document.getElementById("waIntegrationBadge");
     if (badge) {
-      if (health.cloud_api_configured) {
-        badge.textContent = "Live Cloud API";
+      if (health.gateway_configured || health.cloud_api_configured) {
+        badge.textContent = health.mode || "Live WhatsApp Active";
         badge.style.background = "rgba(46,204,113,0.2)";
         badge.style.color = "#2ecc71";
         badge.style.border = "1px solid #2ecc71";
